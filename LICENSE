@@ -1,4 +1,4 @@
-Copyright (c) 2026 HOE (I.H KIM). All rights reserved.
+Copyright (c) 2026 HOI (I.H KIM). All rights reserved.
 
 이 저장소에는 서로 다른 조건이 적용되는 두 종류의 자료가 들어 있습니다.
 This repository contains material under two different terms.
@@ -7,7 +7,7 @@ This repository contains material under two different terms.
 1. 코드와 화면 구성 (Code and page design)
 ────────────────────────────────────────────────────────────
 대상: index.html 의 HTML·CSS·JavaScript, 화면 구성, 모식 모형과
-시뮬레이터(배곧은근·배바깥빗근 형상 포함) 등 HOE가 직접 만든 모든 부분.
+시뮬레이터(배곧은근·배바깥빗근 형상 포함) 등 HOI가 직접 만든 모든 부분.
 
 - 누구나 공개된 웹사이트(https://spur76-tech.github.io/atlas/)를 열어
   학습 목적으로 이용할 수 있습니다.
@@ -19,7 +19,7 @@ This repository contains material under two different terms.
 
 Scope: the HTML, CSS and JavaScript in index.html, the page design, the
 procedural models and simulators (including the rectus abdominis and
-external oblique shapes), and all other parts authored by HOE.
+external oblique shapes), and all other parts authored by HOI.
 Anyone may use the published website for learning. No part of this code
 may be copied, modified, distributed, or used to build and publish or sell
 another website, app or material without prior written permission from
