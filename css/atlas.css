@@ -635,3 +635,7 @@ ol.parts .seen{flex:0 0 auto;font-size:11px;font-weight:700;color:#34D399;margin
 .visit-count{display:flex;align-items:center;gap:7px;padding:2px 2px 0;font-size:11.5px;line-height:1.2;color:var(--ink3);white-space:nowrap}
 .visit-count b{color:var(--ink2);font-weight:700;font-variant-numeric:tabular-nums}
 .visit-count .vc-sep{width:1px;height:10px;background:var(--line)}
+
+/* 다루는 범위 안내 (첫 화면 오른쪽 패널) */
+.scope-note{margin:12px 0 0;padding:10px 12px;border-radius:12px;border:1px dashed var(--line2);color:var(--ink2);font-size:12px;line-height:1.6}
+.scope-note b{color:var(--ink)}

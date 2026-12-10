@@ -1708,9 +1708,16 @@ function makeDracoShim(draco){
 let dracoP=null;
 function getDraco(){
   /* 모듈 객체가 then()을 가진 thenable이라 그대로 resolve하면 멈춘다 → 감싸서 넘긴다 */
-  if(!dracoP) dracoP=new Promise((res,rej)=>{
-    try{ window.DracoDecoderModule({onModuleLoaded:m=>res({m:m})}); }catch(e){ rej(e); }
-  }).then(o=>makeDracoShim(o.m));
+  /* 빠른 WebAssembly 해독기를 먼저 쓰고, 안 되는 브라우저에서만 예전 asm.js 해독기(vendor/draco_decoder.js)를 불러온다 */
+  const asmFallback=()=>new Promise((res,rej)=>{
+    const sc=document.createElement("script"); sc.src="vendor/draco_decoder.js";
+    sc.onload=()=>{ try{ window.DracoDecoderModule({onModuleLoaded:m=>res({m:m})}); }catch(e){ rej(e); } };
+    sc.onerror=()=>rej(new Error("Draco 해독기를 불러오지 못했습니다")); document.head.appendChild(sc);
+  });
+  if(!dracoP) dracoP=(window.WebAssembly?fetch("vendor/draco_decoder.wasm").then(r=>{ if(!r.ok) throw new Error("wasm "+r.status); return r.arrayBuffer(); })
+      .then(bin=>new Promise((res,rej)=>{ try{ window.DracoDecoderModule({wasmBinary:bin,onModuleLoaded:m=>res({m:m})}); }catch(e){ rej(e); } }))
+      .catch(e=>{ console.warn("[Draco] WebAssembly 해독기 대신 asm.js 사용:",e); return asmFallback(); })
+    :asmFallback()).then(o=>makeDracoShim(o.m));
   return dracoP;
 }
 const glbCache={};
@@ -1876,13 +1883,17 @@ function regionOf(group,file,name){
 /* 보안: 모델 파일(GLB)에서 읽은 이름은 화면 HTML에 들어가므로 HTML 특수문자를 지운다 (정상 이름에는 영향 없음) */
 function safeName(n){ return String(n).replace(/[<>&"'`]/g,""); }
 function realId(name){ return "g:"+safeName(name); }
+const AC=window.ATLAS_CONTENT||null;
+if(AC) Object.assign(KO,AC.KO_ADD);
 function registerStruct(name,cat,region){
   name=safeName(name);
   const id=realId(name);
   if(!S[id]){
     const ko=toKo(name), link=LINK[name]||LINK[singular(name)];
-    S[id]={ko:ko||name.replace(/_/g," "), en:name.replace(/_/g," ").replace(/cuteneous/g,"cutaneous"), hasKo:!!ko,
-      d:(link&&S[link])?S[link].d:CAT_DESC[cat], loc:(link&&S[link]&&S[link].rloc)||region, cat:cat, note:(link&&S[link]&&S[link].note)||null, real:true};
+    /* 영문 표기 오류는 화면에서만 바로잡고, 개별 설명이 없으면 이름 규칙으로 만든 설명(atlas-content.js)을 쓴다 */
+    const en=AC?AC.enFix(name.replace(/_/g," ")):name.replace(/_/g," ");
+    S[id]={ko:ko||en, en:en, hasKo:!!ko,
+      d:(AC&&AC.preferred(name))||((link&&S[link])?S[link].d:((AC&&AC.describe(name,cat,ko))||CAT_DESC[cat])), loc:(link&&S[link]&&S[link].rloc)||region, cat:cat, note:(link&&S[link]&&S[link].note)||null, real:true};
   }
   return id;
 }
@@ -1907,7 +1918,9 @@ const ABD_NOTE={"Rectus abdominis muscle":"실제 모델에 없는 배 근육을
 function buildRealAbdomen(root,opt){
   opt=opt||{};
   const nm=o=>o.userData.anatomyName||"";
-  const ctx=root.children.filter(o=>o.isMesh&&o.userData.ctx);
+  /* 기준 뼈: 반투명 뼈대(ctx)가 없으면(전체보기) 실제 뼈대 모델에서 찾는다 → 전체보기에도 배 근육이 보이게 */
+  let ctx=root.children.filter(o=>o.isMesh&&o.userData.ctx);
+  if(!ctx.length) ctx=root.children.filter(o=>o.isMesh&&o.userData.anatomyFile==="overview-skeleton");
   const pick=re=>ctx.filter(o=>re.test(nm(o)));
   const ptsOf=(list,cap)=>{ const out=[]; list.forEach(o=>{ const n=o.geometry.attributes.position.count;
     elPoints(o,Math.max(1,Math.round(n/(cap||2500)))).forEach(p=>out.push(p)); }); return out; };
@@ -2109,7 +2122,7 @@ function buildRealAbdomen(root,opt){
 const SKEL_CTX={f:"overview-skeleton",side:"both",ctx:true};
 const REAL_VIEWS={
  overview:{parts:[{f:"overview-skeleton",side:"both"},{f:"upper-limb",cat:/muscle/i,side:"mirror"},{f:"lower-limb",cat:/muscle/i,side:"mirror"}],
-   note:"실제 해부 모델: 몸의 오른쪽은 뼈대, 왼쪽은 근육을 겹쳐 보여줍니다."},
+   note:"실제 해부 모델: 몸의 오른쪽은 뼈대, 왼쪽은 근육을 겹쳐 보여줍니다. ※ 아직 없는 것: 뇌·심장·대동맥(실제 모델 미포함). 호흡·소화·비뇨·생식계통은 위치와 크기를 익히는 모식 모형이며, 면역·내분비·피부계통은 다루지 않습니다."},
  skeletal:{parts:[{f:"overview-skeleton",side:"both"}]},
  muscular:{parts:[SKEL_CTX,{f:"upper-limb",cat:/muscle/i,side:"both"},{f:"lower-limb",cat:/muscle/i,side:"both"}],
    note:"실제 모델에는 팔·어깨·등 위쪽·골반·다리 근육이 들어 있습니다. 배 근육(복직근·외복사근 등)은 모델에 없어 실제 뼈대에 맞춰 만든 형상으로 더했고, 머리 근육은 포함되어 있지 않습니다."},
@@ -2203,8 +2216,18 @@ function buildRealView(id){
       const A=S[a],B=S[b]; const d=(order[A.cat]-order[B.cat]); if(d) return d;
       if(A.hasKo!==B.hasKo) return A.hasKo?-1:1; return A.ko.localeCompare(B.ko,"ko");
     });
-    realCache[id]=root; return root;
+    realCache[id]=root; schedulePrefetch(); return root;
   });
+}
+/* 첫 화면이 뜬 뒤, 브라우저가 한가할 때 나머지 모델 파일을 하나씩 미리 받아 풀어 둔다 → 계통·정밀 모델을 바꿀 때 기다림이 줄어든다 */
+let prefetchOn=false;
+function schedulePrefetch(){
+  if(prefetchOn) return; prefetchOn=true;
+  const keys=Object.keys(GLB_FILES).filter(k=>!glbCache[k]);
+  const idle=window.requestIdleCallback?(f=>requestIdleCallback(f,{timeout:4000})):(f=>setTimeout(f,1200));
+  const next=()=>{ const k=keys.shift(); if(!k) return;
+    idle(()=>{ (glbCache[k]?Promise.resolve():loadGLB(k).catch(()=>{ delete glbCache[k]; })).then(()=>setTimeout(next,400)); }); };
+  setTimeout(next,1500);
 }
 const glbPill=document.createElement("div");
 glbPill.className="glbpill"; glbPill.hidden=true; glbPill.textContent="실제 해부 모델을 불러오는 중…";
@@ -2704,7 +2727,7 @@ function elUpdatePanel(){
     const hex="#"+m.mat.color.clone().convertLinearToSRGB().getHexString();
     m.ui.st.textContent=actLabel(m.act,m.cmode); m.ui.st.className=actClass(m.act);
     m.ui.bar.style.width=Math.round(m.act*100)+"%"; m.ui.bar.style.background=hex; m.ui.sw.style.background=hex;
-    m.ui.gir.textContent=Math.round(m.girth*100)+"%";
+    m.ui.gir.textContent=girTxt(m.girth);
     /* 길이 칸에 변화 방향(▼ 짧아지는 중 / ▲ 길어지는 중)을 함께 표시 */
     const dl=m.prevLen==null?0:m.len-m.prevLen; m.prevLen=m.len;
     m.trend=Math.abs(dl)>1e-5?(dl<0?" ▼":" ▲"):(dir===0?"":(m.trend||""));
@@ -2724,6 +2747,8 @@ const CM_KO={conc:"단축성",iso:"등척성",ecc:"신장성",relax:"이완"};
 const ACT_ON=0.4, ACT_WEAK=0.15;
 function actLabel(act,mode){ const m=CM_KO[mode==="relax"||!mode?"iso":mode]; return act>=ACT_ON?m:act>=ACT_WEAK?"약한 "+m:"이완"; }
 function actClass(act){ return "el-state "+(act>=ACT_ON?"c":act>=ACT_WEAK?"w":"r"); }
+/* 굵기는 '원래 모델 대비 변화량'으로 보여 준다 (+30% / −8%). 100%를 넘는 숫자가 활성도로 오해되지 않게 함 */
+function girTxt(g){ const v=Math.round((g-1)*100); return (v>0?"+":v<0?"−":"±")+Math.abs(v)+"%"; }
 function contractGirth(m,s,thr,force){
   const len=m.len||1, v=m.gPrevLen==null?0:(len-m.gPrevLen)/Math.max(s,1e-3); m.gPrevLen=len;
   m.gVel=(m.gVel||0)+(v-(m.gVel||0))*(1-Math.exp(-s*8));
@@ -3060,7 +3085,7 @@ function sqUpdatePanel(){
     g.ui.st.textContent=actLabel(g.act,g.cmode);
     g.ui.st.className=actClass(g.act);
     g.ui.bar.style.width=Math.round(g.act*100)+"%"; g.ui.bar.style.background=hex; g.ui.sw.style.background=hex;
-    g.ui.gir.textContent=Math.round(g.girth*100)+"%"; g.ui.len.textContent=Math.round(g.len*100)+"%";
+    g.ui.gir.textContent=girTxt(g.girth); g.ui.len.textContent=Math.round(g.len*100)+"%";
   });
 }
 function sqTick(dt){
@@ -3460,7 +3485,7 @@ function bdUpdatePanel(){
     g.ui.st.textContent=actLabel(g.act,g.cmode);
     g.ui.st.className=actClass(g.act);
     g.ui.bar.style.width=Math.round(g.act*100)+"%"; g.ui.bar.style.background=hex; g.ui.sw.style.background=hex;
-    g.ui.gir.textContent=Math.round(g.girth*100)+"%"; g.ui.len.textContent=Math.round(g.len*100)+"%";
+    g.ui.gir.textContent=girTxt(g.girth); g.ui.len.textContent=Math.round(g.len*100)+"%";
   });
 }
 function bdTick(dt){
@@ -3852,7 +3877,7 @@ function puUpdatePanel(){
     g.ui.st.textContent=actLabel(g.act,g.cmode);
     g.ui.st.className=actClass(g.act);
     g.ui.bar.style.width=Math.round(g.act*100)+"%"; g.ui.bar.style.background=hex; g.ui.sw.style.background=hex;
-    g.ui.gir.textContent=Math.round(g.girth*100)+"%"; g.ui.len.textContent=Math.round(g.len*100)+"%";
+    g.ui.gir.textContent=girTxt(g.girth); g.ui.len.textContent=Math.round(g.len*100)+"%";
   });
 }
 function puTick(dt){
@@ -4714,7 +4739,7 @@ function exUpdatePanel(){
     if(rw.r==="ant"&&g.act<ACT_ON){ rw.ui.st.textContent="이완"; rw.ui.st.className="el-state r"; }
     else { rw.ui.st.textContent=actLabel(g.act,md); rw.ui.st.className=actClass(g.act); }
     rw.ui.bar.style.width=Math.round(g.act*100)+"%"; rw.ui.bar.style.background=hex; rw.ui.sw.style.background=hex;
-    rw.ui.gir.textContent=Math.round(g.girth*100)+"%"; rw.ui.len.textContent=Math.round(g.len*100)+"%"; });
+    rw.ui.gir.textContent=girTxt(g.girth); rw.ui.len.textContent=Math.round(g.len*100)+"%"; });
 }
 function exTick(dt){
   if(!ex.on||!ex.ready||!ex.def) return;
@@ -4726,7 +4751,8 @@ function exTick(dt){
   const st=exState(), conc=E.dir!==0&&E.dir===d.cd, ecc=E.dir!==0&&E.dir!==d.cd;
   const lv=d.iso?{ag:.35+.45*E.p,syn:.25+.3*E.p,stab:.3+.35*E.p,ant:.05}
     :conc?{ag:.9,syn:.6,stab:.5,ant:.06}:ecc?{ag:.62,syn:.42,stab:.48,ant:.05}
-    :(st===(d.cd>0?0:1))?{ag:.18,syn:.12,stab:.35,ant:.05}:{ag:.55,syn:.35,stab:.45,ant:.05};
+    :(st===(d.cd>0?0:1))?(d.rest0?{ag:.18,syn:.12,stab:.35,ant:.05}:{ag:.45,syn:.28,stab:.42,ant:.05}):{ag:.55,syn:.35,stab:.45,ant:.05};
+  /* 시작 자세에서 멈춰 있어도 바벨·몸무게를 버티는 동안은 주동근이 등척성으로 일한다 (rest0: 시작 자세가 정말 쉬는 자세인 운동만) */
   const tgt={}; ["ag","syn","stab","ant"].forEach(r=>(d.m[r]||[]).forEach(k=>{ tgt[k]=Math.max(tgt[k]||0,lv[r]); }));
   const k=1-Math.exp(-s*5); let changed=Math.abs(E.p-E.drawn)>.0005;
   Object.values(E.groups).forEach(g=>{ if(!g.meshes.length) return; const before=g.act; g.act+=((tgt[g.def.key]||0.04)-g.act)*k; if(Math.abs(g.act-before)>.002) changed=true; });
@@ -4895,8 +4921,10 @@ function mountWorld(){
 }
 
 /* 부위별 시야 */
-function focusOf(id){
-  const list=picks.filter(m=>m.userData.id===id);
+function focusOf(id,oneSide){
+  let list=picks.filter(m=>m.userData.id===id);
+  /* 좌우 대칭으로 복사된 구조는 한쪽만 보면 충분: 양쪽을 다 넣으면 가운데(몸통)를 비춰 엉뚱한 곳이 보인다 */
+  if(oneSide){ const orig=list.filter(m=>!m.userData.mirrored); if(orig.length&&orig.length<list.length) list=orig; }
   if(!list.length) return null;
   const box=new T.Box3();
   list.forEach(m=>{m.updateWorldMatrix(true,false); box.expandByObject(m);});
@@ -4936,11 +4964,17 @@ function select(id){
   document.querySelectorAll("#parts button").forEach(b=>b.setAttribute("aria-current",b.dataset.p===sel));
   if(sel&&!ex.on){const f=focusOf(sel); if(f) flyTo(f.c,f.r);}
 }
+/* 퀴즈에서 맞힐 구조는 뼈에 가려도 보이도록 밝은 노란색으로 맨 위에 그린다 */
+let quizHiMat=null;
 function applySel(){
-  const any=!!sel;
+  const any=!!sel, qz=(mode==="quiz");
+  if(qz&&!quizHiMat) quizHiMat=new T.MeshStandardMaterial({color:new T.Color("#ffb300"),emissive:new T.Color("#ff6a00"),emissiveIntensity:.45,roughness:.5,metalness:0,side:T.DoubleSide,depthTest:false,transparent:true,opacity:.98});
   picks.forEach(m=>{
     const on=m.userData.id===sel;
     if(!m.userData.mat0) m.userData.mat0=m.material;
+    if(m.userData.ro0===undefined) m.userData.ro0=m.renderOrder;
+    m.renderOrder=(qz&&on)?20:m.userData.ro0;
+    if(qz&&on){ m.material=quizHiMat; return; }
     if(any&&!on){
       if(!m.userData.dim){
         m.userData.dim=new T.MeshStandardMaterial({color:m.userData.mat0.color.clone(),
@@ -4969,7 +5003,8 @@ function renderDetail(){
   iconEl.textContent=ICON[sysId]||"🫀";
   if(!sel){
     enEl.textContent=""; badgeEl.hidden=true; tabsEl.hidden=true;
-    box.innerHTML='<p class="empty">모형을 드래그하면 돌아가고, 휠로 확대됩니다. 구조를 클릭하거나 목록에서 고르면 설명이 나타납니다.</p>';
+    box.innerHTML='<p class="empty">모형을 드래그하면 돌아가고, 휠로 확대됩니다. 구조를 클릭하거나 목록에서 고르면 설명이 나타납니다.</p>'
+      +'<p class="scope-note"><b>이 사이트에서 다루는 범위</b><br>8개 계통: 뼈대·근육·신경·순환(실제 해부 모델) · 호흡·소화·비뇨·생식(모식 모형)<br>아직 없는 것: 뇌·심장·대동맥, 면역·내분비·피부계통</p>';
     return;
   }
   const s=S[sel], d=sysDef();
@@ -5059,11 +5094,14 @@ function buildList(){
     document.getElementById("parts").innerHTML='<li class="ovhint">왼쪽 "인체 계통"에서 골격계·근육계 등을 선택하면 구조를 살펴볼 수 있어요.</li>';
     return;
   }
+  /* 계통을 바꾸면 이전 검색어를 지운다 */
+  if(buildList.lastSys!==sysId){ buildList.lastSys=sysId; if(searchQ){ searchQ=""; const si=document.getElementById("partSearch"); if(si) si.value=""; } }
   const q=searchQ.trim().toLowerCase();
   const filtered=q?list.filter(id=>{const s=S[id]; return s&&(s.ko.toLowerCase().includes(q)||s.en.toLowerCase().includes(q));}):list;
   const note=(real&&REAL_VIEWS[sysId].note)?'<li class="ovhint realnote">'+REAL_VIEWS[sysId].note+"</li>":"";
   const catIcon={bone:"🦴",cart:"◻️",muscle:"💪",nerve:"⚡",artery:"🔴",vein:"🔵",lig:"🧷",other:"·"};
-  document.getElementById("parts").innerHTML=note+filtered.map(id=>{
+  const none=(q&&!filtered.length)?'<li class="ovhint">\u201c'+searchQ.replace(/[<>&"']/g,"")+'\u201d에 맞는 구조가 이 계통에 없습니다. 다른 이름(한글·영어)으로 찾거나 왼쪽에서 다른 계통을 골라 보세요.</li>':"";
+  document.getElementById("parts").innerHTML=note+none+filtered.map(id=>{
     const s=S[id]; if(!s) return "";
     const ic=s.real?catIcon[s.cat]:(ICON[sysId]||"🫀");
     const en=(s.real&&!s.hasKo)?CAT_KO[s.cat]:nm2(s);
@@ -5146,18 +5184,18 @@ function xpUpdate(){
 }
 /* 오늘의 근육: 날짜마다 바뀌는 추천 (근육계통 실제 모델에서 찾아 보여줌) */
 const TODAY=[
-  {n:"Latissimus dorsi",d:"턱걸이할 때 몸을 끌어올리는, 등에서 가장 넓은 근육이에요."},
-  {n:"Deltoid muscle",d:"어깨를 둥글게 덮고 팔을 앞·옆·뒤로 들어 올려요."},
-  {n:"Pectoralis major",d:"팔굽혀펴기에서 몸을 밀어 올리는 가슴 근육이에요."},
-  {n:"Rhomboid major muscle",d:"어깨뼈를 척주 쪽으로 모아 바른 자세를 만들어요."},
-  {n:"Gluteus maximus muscle",d:"앉았다 일어설 때 가장 큰 힘을 내는 엉덩이 근육이에요."},
-  {n:"Rectus femoris",d:"무릎을 펴고 다리를 앞으로 차올리는 넙다리 앞 근육이에요."},
-  {n:"Long head of biceps brachii",d:"팔꿈치를 굽혀 물건을 들어 올리는 알통 근육이에요."},
-  {n:"Long head of triceps brachii",d:"팔꿈치를 펴는 위팔 뒤쪽 근육이에요."},
-  {n:"Infraspinatus muscle",d:"팔을 바깥으로 돌리고 어깨관절을 붙잡아 줘요."},
-  {n:"Trapezius muscle",d:"어깨를 으쓱 올리고 어깨뼈를 모으는 등 위쪽 근육이에요."},
-  {n:"Brachioradialis muscle",d:"망치질하듯 엄지를 위로 한 채 팔꿈치를 굽혀요."},
-  {n:"Semitendinosus muscle",d:"무릎을 굽히고 엉덩관절을 펴는 넙다리 뒤 근육이에요."}
+  {n:"Latissimus dorsi",d:"턱걸이할 때 몸을 끌어올리는, 등에서 가장 넓은 근육이에요. 팔을 아래·뒤로 당기고 안쪽으로 돌리며, 수영의 스트로크와 랫풀다운에서도 주동근이에요."},
+  {n:"Deltoid muscle",d:"어깨를 둥글게 덮고 팔을 앞·옆·뒤로 들어 올려요. 앞부분은 오버헤드 프레스, 가운데는 사이드 레이즈, 뒷부분은 로우 동작에서 특히 많이 써요."},
+  {n:"Pectoralis major",d:"팔굽혀펴기에서 몸을 밀어 올리는 가슴 근육이에요. 팔을 몸 앞·안쪽으로 모으는 일을 하며, 빗장 부분은 인클라인, 복장 부분은 벤치프레스에서 더 많이 일해요."},
+  {n:"Rhomboid major muscle",d:"어깨뼈를 척주 쪽으로 모아 바른 자세를 만들어요. 오래 앉아 등이 굽으면 늘어나 약해지기 쉬워 시티드 로우·Y-T-W 운동으로 깨워 주면 좋아요."},
+  {n:"Gluteus maximus muscle",d:"앉았다 일어설 때 가장 큰 힘을 내는 엉덩이 근육이에요. 엉덩관절을 펴서 계단 오르기·점프·전력질주의 추진력을 만들고, 스쿼트·힙브리지로 단련해요."},
+  {n:"Rectus femoris",d:"무릎을 펴고 다리를 앞으로 차올리는 넙다리 앞 근육이에요. 넙다리네갈래근 중 유일하게 엉덩관절도 지나서 축구 킥·스프린트 출발에서 크게 일해요."},
+  {n:"Long head of biceps brachii",d:"팔꿈치를 굽혀 물건을 들어 올리는 알통 근육이에요. 손바닥을 위로 돌리는(뒤침) 일도 해서 바벨컬·친업에서 강하게 수축해요."},
+  {n:"Long head of triceps brachii",d:"팔꿈치를 펴는 위팔 뒤쪽 근육이에요. 어깨관절도 지나서 팔을 머리 위로 든 오버헤드 익스텐션에서 가장 길게 늘어났다가 힘을 내요."},
+  {n:"Infraspinatus muscle",d:"팔을 바깥으로 돌리고 어깨관절을 붙잡아 줘요. 회전근개 중 하나라서 투구·스매시처럼 팔을 빠르게 휘두르는 운동 전에 밴드로 준비운동해 주면 부상을 줄여요."},
+  {n:"Trapezius muscle",d:"어깨를 으쓱 올리고 어깨뼈를 모으는 등 위쪽 근육이에요. 위·가운데·아래 섬유가 각각 올리기·모으기·내리기를 맡아 팔을 머리 위로 들 때 어깨뼈를 함께 돌려 줘요."},
+  {n:"Brachioradialis muscle",d:"망치질하듯 엄지를 위로 한 채 팔꿈치를 굽혀요. 아래팔 바깥 윤곽을 만드는 근육으로 해머컬·턱걸이에서 굵게 도드라져요."},
+  {n:"Semitendinosus muscle",d:"무릎을 굽히고 엉덩관절을 펴는 넙다리 뒤 근육이에요. 전력질주에서 잘 다치는 넙다리뒤근육의 하나라서 노르딕 햄스트링 같은 신장성 운동으로 대비해요."}
 ];
 (function initToday(){
   const day=Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/86400000), pick=TODAY[day%TODAY.length];
@@ -5191,7 +5229,7 @@ function renderQuiz(){
     same.concat(rest.filter(x=>same.indexOf(x)<0)).forEach(x=>{ if(others.length<3&&!seen.has(S[x].ko)){ seen.add(S[x].ko); others.push(x); } });
     quiz.opts=[quiz.q].concat(others).sort(()=>Math.random()-.5); quiz.done=false;
     sel=quiz.q; applySel();
-    const f=focusOf(sel); if(f) flyTo(f.c,f.r*1.15);
+    const f=focusOf(sel,true); if(f) flyTo(f.c,f.r*1.15);
   }
   if(quiz.hist.length>=10&&!quiz.done) quiz.hist=[];   /* 10문제가 한 라운드 */
   const comboTxt=()=>quiz.streak>=2?"연속 정답 "+quiz.streak:"콤보 도전";
@@ -5233,7 +5271,8 @@ document.getElementById("modeMove").onclick=()=>{if(mode==="move")return;
   if(r.top<0||r.top>innerHeight*0.5) requestAnimationFrame(()=>st.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"}));
 }));
 document.getElementById("navHome").onclick=()=>{
-  mode="learn"; sysId="skeletal"; sex="m"; sel=null; quiz.q=null; skinTouched=false; moveState.playing=false;
+  /* 홈 = 첫 화면과 같은 '전체보기'. 고른 성별은 그대로 둔다 */
+  mode="learn"; sysId="overview"; sel=null; quiz.q=null; skinTouched=false; moveState.playing=false;
   document.getElementById("listcard").hidden=false; refresh(true);
 };
 
@@ -5295,7 +5334,7 @@ function tick(){
   requestAnimationFrame(tick);
   const nowT=performance.now(), dt=nowT-lastFrameT; lastFrameT=nowT;
   resize();
-  if(spinning) camT.th+=0.0045;
+  if(spinning) camT.th+=0.011;   /* 자동 회전: 한 바퀴 약 10초 */
   const k=reduce?1:0.12;
   cam.th+=(camT.th-cam.th)*k; cam.ph+=(camT.ph-cam.ph)*k; cam.r+=(camT.r-cam.r)*k;
   cam.tg.lerp(camT.tg,k);

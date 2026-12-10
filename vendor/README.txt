@@ -5,3 +5,4 @@
 - draco_decoder.js            : Google Draco decoder, three.js r128 배포본 (Apache License 2.0)
 
 index.html의 integrity 값은 원래 CDN 파일과 같은 해시이므로, 파일을 바꾸면 integrity도 함께 바꿔야 합니다.
+- draco_wasm_wrapper.js, draco_decoder.wasm : Draco WebAssembly 해독기 (Apache License 2.0). 기본으로 이것을 쓰고, WebAssembly가 안 되는 브라우저에서만 draco_decoder.js(asm.js)를 불러온다. 이 사이트 측정에서 모델 해독이 약 2~4배 빨랐다.
