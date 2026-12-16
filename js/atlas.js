@@ -5322,10 +5322,13 @@ vsEl.addEventListener("keydown",e=>{
 });
 
 /* ===================== 루프 ===================== */
+/* 화면 배율이 125%처럼 소수이면 canvas.width(정수)와 w×배율(소수)이 영영 같아지지 않아
+   매 프레임 setSize가 다시 불렸다 → 마지막으로 맞춘 크기·배율을 기억해 바뀔 때만 다시 맞춘다 */
+let lastSize="";
 function resize(){
-  const w=canvas.clientWidth||1, h=canvas.clientHeight||1;
-  if(canvas.width!==w*renderer.getPixelRatio()||canvas.height!==h*renderer.getPixelRatio()){
-    renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
+  const w=canvas.clientWidth||1, h=canvas.clientHeight||1, key=w+"x"+h+"@"+renderer.getPixelRatio();
+  if(key!==lastSize){
+    lastSize=key; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
   }
 }
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
