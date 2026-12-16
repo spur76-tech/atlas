@@ -3991,7 +3991,7 @@ const EX_DEFS=[
   cam:{at:"chest",th:-1.2,ph:1.3,r:27},m:{ag:["pecU","deltA","tri"],syn:["pecL","serr"],stab:["infra","teresMin","supra","subscap"],ant:["deltP","lat","bic"]},tiles:[EXT.elb,EXT.sh,EXT.pl]},
  {id:"dips",cat:"chest",ko:"딥스",en:"Dips",cd:-1,t0:"팔을 편 자세(위)",t1:"가장 내려간 자세",ct:"밀어 올리기",et:"천천히 내려가기",
   desc:"평행봉을 짚고 몸을 내렸다가 밀어 올립니다. 몸을 앞으로 기울이면 아랫가슴, 세우면 상완삼두근 (위팔세갈래근)을 더 씁니다.",
-  keys:[{t:0,P:12,B:{sh:[85,0,0],shW:0,elb:5,hip:[25,0],kn:75,an:-25,wr:[-12,0]}},{t:1,P:25,B:{sh:[101,0,0],shW:-62,elb:95,hip:[30,0],kn:80,an:-25,wr:[-12,0]}}],
+  keys:[{t:0,P:12,B:{sh:[85,0,0],shW:0,elb:5,hip:[25,0],kn:75,an:-25,wr:[-12,0]}},{t:1,P:25,B:{sh:[98,0,0],shW:-62,elb:95,hip:[30,0],kn:80,an:-25,wr:[-12,0]}}],
   anchor:{pt:"hands",fy:1.2},props:[{t:"dipbars"}],pr:90,cam:{at:"chest",th:-1.0,ph:1.42,r:30},
   m:{ag:["pecL","tri","deltA"],syn:["pecMin","rhombMaj","rhombMin"],stab:["lat","trapL","subscap","rectAb"],ant:["bic","deltP"]},tiles:[EXT.elb,EXT.sh,EXT.tr]},
  {id:"fly",cat:"chest",ko:"덤벨 플라이 / 펙덱 플라이",en:"Dumbbell Fly",cd:1,t0:"팔을 벌린 자세",t1:"가슴 위에서 모은 자세",ct:"팔 모으기",et:"천천히 벌리기",
@@ -4034,7 +4034,7 @@ const EX_DEFS=[
  /* ---------- 하체 ---------- */
  {id:"squat",cat:"legs",ko:"스쿼트",en:"Back Squat",cd:-1,t0:"선 자세",t1:"앉은 자세(바닥)",ct:"일어서기",et:"천천히 앉기",
   desc:"바벨을 등 위쪽에 올리고 엉덩이를 뒤로 빼며 앉았다 일어섭니다. 대퇴사두근 (넙다리네갈래근)·대둔근 (큰볼기근)이 주로 일하고 척추기립근 (척추세움근)·배근육이 몸통을 지탱합니다.",
-  keys:[{t:0,P:0,B:{leg:[0,0],sh:[35,37,101],elb:132}},{t:1,P:42,Lu:5,B:{leg:[102,-36],sh:[35,37,101],elb:132}}],
+  keys:[{t:0,P:0,B:{leg:[0,0],sh:[32,40,90],elb:110}},{t:1,P:42,Lu:5,B:{leg:[102,-36],sh:[32,40,90],elb:110}}],
   anchor:{pt:"feet"},props:[{t:"barbell",r:0.22,at:"traps"}],cam:{at:"pelvis",th:-1.15,ph:1.45,r:30},
   m:{ag:["quad","glMax"],syn:["add","soleus"],stab:["iliocost","longis","spinalis","rectAb","ham"],ant:["ilio","tibA"]},tiles:[EXT.kn,EXT.hip,EXT.an,EXT.tr]},
  {id:"legpress",cat:"legs",ko:"레그 프레스",en:"Leg Press",cd:-1,t0:"다리를 편 자세",t1:"무릎을 굽힌 자세",ct:"밀어내기",et:"천천히 굽히기",
@@ -4260,6 +4260,31 @@ function exHand(ctxR,nm,J){
   out.wk=new T.Vector3().crossVectors(out.u,out.wn).normalize();
   out.gk=exAvg(["f2p","f3p","f4p","f5p"].map(k=>out.bones[k].k)).normalize();
   out.palm=exAvg(out.pts.hand).add(out.wn.clone().multiplyScalar(0.014));   /* 손바닥 표면 */
+  /* 기구 움켜쥐기: 바(반지름 약 1.5cm)를 손가락 밑마디 쪽 손바닥에 대고, 실제로 쥘 때처럼
+     손가락 마디를 몸쪽 마디부터 하나씩 굽히다 바에 닿으면 멈춘다 → 손가락이 바를 감싸고 바가 손가락 사이를 뚫지 않는다 */
+  const RG=0.021, gk=out.gk, palmP=out.pts.hand.filter((p,i)=>i%2===0);
+  const closeChain=(grip,keys,maxA,minA)=>{ const lineD=p=>{ const v=p.clone().sub(grip); return v.sub(gk.clone().multiplyScalar(v.dot(gk))).length(); };
+    const ang=keys.map((k,i)=>i===0&&minA?minA:0);
+    const pose=()=>{ let M=new T.Matrix4(); return keys.map((k,i)=>{ M=M.clone().multiply(rot(out.bones[k].c,out.bones[k].k,ang[i])); return M; }); };
+    const minD=from=>{ const Ms=pose(); let m=Infinity; for(let i=from;i<keys.length;i++) out.pts[keys[i]].forEach(p=>{ m=Math.min(m,lineD(p.clone().applyMatrix4(Ms[i]))); }); return m; };
+    if(minA){ ang[0]=0; while(ang[0]>minA&&minD(0)<RG) ang[0]-=2; }   /* 엄지: 바에 걸리면 먼저 벌려(펴) 빼낸다 */
+    keys.forEach((k,i)=>{ const a0=ang[i]; for(let a=a0+2;a<=maxA[i];a+=2){ ang[i]=a; if(minD(i)<RG){ ang[i]=a-2; break; } } });
+    return ang; };
+  /* 바를 대는 자리: 손가락 밑마디 앞 손바닥. 네 손가락이 고르게 바를 감싸는 자리를 조금씩 옮겨 가며 찾는다 */
+  let best=null;
+  for(let a=0.022;a<=0.04;a+=0.003) for(let b=-0.006;b<=0.024;b+=0.005){
+    const grip=mcp.clone().add(out.wn.clone().multiplyScalar(a)).add(vd.clone().multiplyScalar(b));
+    const pc=Math.min(...palmP.map(p=>{ const v=p.clone().sub(grip); return v.sub(gk.clone().multiplyScalar(v.dot(gk))).length(); }));
+    if(pc<RG-0.004) continue;   /* 손바닥 뼈를 파고들면 안 됨 */
+    const A={}; let sc=0;
+    [2,3,4,5].forEach(f=>{ const g=closeChain(grip,["f"+f+"p","f"+f+"m","f"+f+"d"],[90,110,80]); A["f"+f]=g; sc+=Math.min(g[0],60)+Math.min(g[1],95)*0.7+Math.min(g[2],60)*0.3; });
+    sc-=Math.max(0,pc-RG-0.012)*2000;   /* 손바닥에서 너무 떨어지지 않게 */
+    if(!best||sc>best.sc) best={sc,grip,A};
+  }
+  out.gripA=best.A;
+  /* 엄지: 바에 걸리면 먼저 벌려 빼낸 뒤 바에 닿을 때까지 굽힌다 */
+  out.gripA.t1=closeChain(best.grip,["t1p","t1d"],[60,80],-50);
+  out.grip=best.grip;
   return out;
 }
 function exSpine(ctx,nm){
@@ -4310,7 +4335,7 @@ function exSetup(){
   const JR=exJoints(ctxR,nm), SP=exSpine(ctx,nm);
   if(!JR||!SP){ console.warn("[운동 시뮬레이터] 관절을 찾지 못했습니다"); return false; }
   const HR=exHand(ctxR,nm,JR); if(!HR){ console.warn("[운동 시뮬레이터] 손가락 뼈를 찾지 못했습니다"); return false; }
-  JR.fist=HR.fist; JR.palm=HR.palm;
+  JR.fist=HR.grip; JR.palm=HR.palm;   /* fist = 기구를 쥔 손 안에서 바가 지나가는 점 */
   const JL={}; Object.keys(JR).forEach(k=>{ JL[k]=exMir(JR[k]); }); JL.K=new T.Vector3(JR.K.x,-JR.K.y,-JR.K.z);
   const sac=ctx.find(o=>/^sacrum$/i.test(nm(o))), hipb=ctx.filter(o=>/^hip bone$/i.test(nm(o))), stern=ctx.find(o=>/^body of sternum$/i.test(nm(o)));
   const pelC=JR.hip.clone().add(JL.hip).multiplyScalar(.5);
@@ -4519,19 +4544,32 @@ function exMats(an,tr){
     M[9+o]=M[8+o].clone().multiply(exRotM(c("foot"),mir(R.Ran)));
     /* 아래팔 엎침(비틀림)과 손가락 굽힘(주먹 쥐기) */
     const H=J.H, g=(an.grip&&an.grip[s])||EX_HAND0, sd=an[s], Cb=J.Cb, bi=n=>exBI(s,n), fo=M[6+o];
-    const prA=sd.pr!==undefined?sd.pr:g.pr;
-    const tw=f=>exRotM(Cb[bi("hand")],mir(new T.Matrix4().makeRotationAxis(H.u,deg(H.prSign*prA*f))));
+    let prA=sd.pr!==undefined?sd.pr:g.pr;
+    let wf=(sd.wr?sd.wr[0]:0)+(g.wf||0), wd=(sd.wr?sd.wr[1]:0)+(g.wd||0);
+    const twP=(p,f)=>exRotM(Cb[bi("hand")],mir(new T.Matrix4().makeRotationAxis(H.u,deg(H.prSign*p*f))));
+    if(g.ax&&!g.flat){ /* 고정된 바(바벨·풀업 바·평행봉 등): 손잡이 방향(gk)이 바와 나란하도록 엎침과 손목 치우침을 맞춘다 (쥐는 방식 ±80° 안에서) */
+      const gk0=s==="R"?H.gk:exMir(H.gk), Rw0=d=>new T.Matrix4().makeRotationAxis(H.wk,deg(wf)).multiply(new T.Matrix4().makeRotationAxis(H.wn,deg(d)));
+      const err=(p,d)=>1-Math.abs(gk0.clone().transformDirection(fo.clone().multiply(twP(p,1)).multiply(exRotM(J[s].wrist,mir(Rw0(d))))).dot(g.ax));
+      let bp=prA,bd=Math.max(-20,Math.min(35,wd)),be=err(bp,bd);
+      for(let p=prA-80;p<=prA+80;p+=8) for(const d of [-20,-8,4,16,28]){ const e=err(p,d); if(e<be){ be=e; bp=p; bd=d; } }
+      for(const st of [4,2,1]) for(let it=0;it<3;it++) for(const q of [[st,0],[-st,0],[0,st],[0,-st]]){ const p=bp+q[0], d=Math.max(-20,Math.min(35,bd+q[1])), e=err(p,d); if(e<be){ be=e; bp=p; bd=d; } }
+      prA=bp; wd=bd;
+    }
+    const tw=f=>twP(prA,f);
     M[bi("twA")]=fo.clone().multiply(tw(1/3)); M[bi("twB")]=fo.clone().multiply(tw(2/3));
     /* 손목: 굽힘(+)/폄(-), 자쪽(+)/노쪽(-) 치우침. 바닥을 짚으면(flat) 손바닥이 바닥을 향하도록 폄 각을 구한다 */
     const Mh=fo.clone().multiply(tw(1));
-    let wf=(sd.wr?sd.wr[0]:0)+(g.wf||0), wd=(sd.wr?sd.wr[1]:0)+(g.wd||0);
     if(g.flat){ const dw=v=>(s==="R"?v.clone():exMir(v)).transformDirection(Mh); wf=Math.atan2(dw(H.u).y,-dw(H.wn).y)*180/Math.PI; }
     wf=Math.max(-95,Math.min(80,wf)); wd=Math.max(-20,Math.min(35,wd));
     const Rw=new T.Matrix4().makeRotationAxis(H.wk,deg(wf)).multiply(new T.Matrix4().makeRotationAxis(H.wn,deg(wd)));
     M[bi("hand")]=Mh.multiply(exRotM(J[s].wrist,mir(Rw)));
     const fl=(par,n,a)=>M[par].clone().multiply(exRotM(Cb[bi(n)],mir(new T.Matrix4().makeRotationAxis(H.bones[n].k,deg(a)))));
-    [2,3,4,5].forEach(f=>{ M[bi("f"+f+"p")]=fl(bi("hand"),"f"+f+"p",82*g.c); M[bi("f"+f+"m")]=fl(bi("f"+f+"p"),"f"+f+"m",98*g.c); M[bi("f"+f+"d")]=fl(bi("f"+f+"m"),"f"+f+"d",62*g.c); });
-    M[bi("t1p")]=fl(bi("hand"),"t1p",38*g.c); M[bi("t1d")]=fl(bi("t1p"),"t1d",52*g.c);
+    /* 기구를 쥔 손(c=1)은 바를 감싸 쥔 각도(exHand의 gripA), 그 밖은 주먹 쥐는 정도 c에 비례 */
+    const GA=g.c>=1&&H.gripA?H.gripA:null;
+    [2,3,4,5].forEach(f=>{ const a=GA?GA["f"+f]:[82*g.c,98*g.c,62*g.c];
+      M[bi("f"+f+"p")]=fl(bi("hand"),"f"+f+"p",a[0]); M[bi("f"+f+"m")]=fl(bi("f"+f+"p"),"f"+f+"m",a[1]); M[bi("f"+f+"d")]=fl(bi("f"+f+"m"),"f"+f+"d",a[2]); });
+    const at=GA?GA.t1:[38*g.c,52*g.c];
+    M[bi("t1p")]=fl(bi("hand"),"t1p",at[0]); M[bi("t1d")]=fl(bi("t1p"),"t1d",at[1]);
   });
   return M;
 }
@@ -4590,7 +4628,9 @@ const EX_HAND0={pr:80,c:0.2};
 function exGripOf(def){
   if(def.gripCfg) return def.gripCfg;
   const held=(def.props||[]).filter(p=>EX_EQUIP.test(p.t)); const g={R:Object.assign({},EX_HAND0),L:Object.assign({},EX_HAND0)};
-  if(held.length){ const one=held.length===1&&held[0].t==="dumbbell"&&held[0].side; ["R","L"].forEach(s=>{ if(!one||one===s) g[s]={pr:def.pr!==undefined?def.pr:170,c:1}; }); }
+  /* 바 방향: 바벨·손잡이·케이블·풀업 바는 좌우(x), 평행봉은 앞뒤(z). 덤벨은 손에 맞춰 돌아가므로 맞출 필요 없음 */
+  const ax=held.some(p=>p.t==="dipbars")?new T.Vector3(0,0,1):held.some(p=>p.t!=="dumbbell")?new T.Vector3(1,0,0):null;
+  if(held.length){ const one=held.length===1&&held[0].t==="dumbbell"&&held[0].side; ["R","L"].forEach(s=>{ if(!one||one===s) g[s]={pr:def.pr!==undefined?def.pr:170,c:1,ax:ax}; }); }
   const hd=def.hand||{}; ["R","L"].forEach(s=>Object.assign(g[s],hd.R||hd.L?(hd[s]||{}):hd));
   def.gripCfg=g; return g;
 }
@@ -4631,9 +4671,11 @@ function exBuildProps(def,M0){
       if(pr.rx) b.rotation.x=deg(pr.rx); G.add(b); }
     else if(pr.t==="bar"){ const p=P0(pr.at||"hands"); const b=exCyl(0.016,1.3,EX_METAL); b.position.copy(p); G.add(b);
       const f=ex.J.floor, hh=p.y-f+0.05; [-1,1].forEach(s=>{ const post=exBox(0.05,hh,0.05,EX_DARK); post.position.set(s*0.65,f+hh/2,p.z); G.add(post); }); }
-    else if(pr.t==="dipbars"){ const pR=ex.J.R.fist.clone().applyMatrix4(M0[exBI("R","hand")]), pL=ex.J.L.fist.clone().applyMatrix4(M0[exBI("L","hand")]);
-      [pR,pL].forEach(p=>{ const b=new T.Mesh(new T.CylinderGeometry(0.02,0.02,0.7,16),EX_METAL); b.rotation.x=Math.PI/2; b.position.set(p.x,p.y-0.02,p.z); G.add(b);
-        const f=ex.J.floor, hh=p.y-f; [-1,1].forEach(q=>{ const post=exBox(0.05,hh,0.05,EX_DARK); post.position.set(p.x,f+hh/2-0.02,p.z+q*0.32); G.add(post); }); }); }
+    else if(pr.t==="dipbars"){ /* 봉 위치 = 동작 전체에서 손아귀 위치의 평균 (내려가며 손이 1cm쯤 움직이는 것을 양쪽으로 나눈다) */
+      const avg=s=>{ const a=new T.Vector3(); [0,0.25,0.5,0.75,1].forEach(q=>{ const Mq=exFrame(def,q).M; a.add(ex.J[s].fist.clone().applyMatrix4(Mq[exBI(s,"hand")])); }); return a.multiplyScalar(0.2); };
+      const pR=avg("R"), pL=avg("L");
+      [pR,pL].forEach(p=>{ const b=new T.Mesh(new T.CylinderGeometry(0.018,0.018,0.7,16),EX_METAL); b.rotation.x=Math.PI/2; b.position.set(p.x,p.y,p.z); G.add(b);
+        const f=ex.J.floor, hh=p.y-f; [-1,1].forEach(q=>{ const post=exBox(0.05,hh,0.05,EX_DARK); post.position.set(p.x,f+hh/2,p.z+q*0.32); G.add(post); }); }); }
     else if(pr.t==="cable"){ pr.to=[pr.to[0],pr.to[1]+(pr.toFloor===false?0:ex.J.floor),pr.to[2]]; const line=new T.Mesh(new T.CylinderGeometry(0.004,0.004,1,6),EX_CABLE); G.add(line);
       const pul=new T.Mesh(new T.SphereGeometry(0.035,12,10),EX_DARK); pul.position.set(...pr.to); G.add(pul);
       const h=exCyl(0.012,pr.len||0.5,EX_METAL); G.add(h);
