@@ -4058,7 +4058,7 @@ const EX_DEFS=[
   keys:[{t:0,P:62,Lu:8,B:{leg:[58,-22],sh:[90,0,0],shW:0,elb:0}},{t:1,P:0,B:{leg:[0,0],sh:[90,0,0],shW:0,elb:0}}],
   anchor:{pt:"feet"},props:[{t:"barbell",r:0.22}],cam:{at:"pelvis",th:-1.15,ph:1.45,r:30},
   m:{ag:["glMax","ham","iliocost","longis","spinalis"],syn:["quad","add","trapU"],stab:["lat","rhombMaj","rhombMin","levator","rectAb","fflex"],ant:["ilio","tibA"]},tiles:[EXT.hip,EXT.kn,EXT.tr]},
- {id:"pulldown",cat:"back",gw:0.8,fvert:1,path:[M=>exPt("hands",M),M=>exPt("chest",M).add(new T.Vector3(0,0.05,0.08))],ko:"풀업 / 렛풀다운",en:"Lat Pulldown",cd:1,t0:"팔을 뻗은 자세",t1:"바를 가슴 앞까지",ct:"끌어내리기",et:"천천히 올리기",
+ {id:"pulldown",cat:"back",gw:0.8,palm:[0,0,1],fvert:1,path:[M=>exPt("hands",M),M=>exPt("chest",M).add(new T.Vector3(0,0.05,0.08))],ko:"풀업 / 렛풀다운",en:"Lat Pulldown",cd:1,t0:"팔을 뻗은 자세",t1:"바를 가슴 앞까지",ct:"끌어내리기",et:"천천히 올리기",
   desc:"앉아서 머리 위의 바를 넓게 잡고 가슴 앞까지 끌어내립니다. 풀업과 같은 수직 끌어당기기 동작으로 광배근 (넓은등근)을 넓게 발달시킵니다. (매달려 하는 풀업은 '기본 동작 › 턱걸이'에서 볼 수 있습니다.)",
   keys:[{t:0,P:-8,B:{sh:[12,150,40],elb:8,leg:[90,0]}},{t:1,P:-12,B:{sh:[30,60,10],elb:110,leg:[90,0]}}],
   anchor:{pt:"seat",fy:0.47},props:[{t:"box",s:[0.4,0.08,0.4],c:[0,0.43,0.05],rel:"seat",mat:"pad"},{t:"cable",to:[0,2.45,0.05],len:1.1}],
@@ -4597,9 +4597,13 @@ function exMats(an,tr){
     const twP=(p,f)=>exRotM(Cb[bi("hand")],mir(new T.Matrix4().makeRotationAxis(H.u,deg(H.prSign*p*f))));
     if(g.ax&&!g.flat){ /* 고정된 바(바벨·풀업 바·평행봉 등): 손잡이 방향(gk)이 바와 나란하도록 엎침과 손목 치우침을 맞춘다 (쥐는 방식 ±80° 안에서) */
       const gk0=s==="R"?H.gk:exMir(H.gk), Rw0=d=>new T.Matrix4().makeRotationAxis(H.wk,deg(wf)).multiply(new T.Matrix4().makeRotationAxis(H.wn,deg(d)));
-      const err=(p,d)=>1-Math.abs(gk0.clone().transformDirection(fo.clone().multiply(twP(p,1)).multiply(exRotM(J[s].wrist,mir(Rw0(d))))).dot(g.ax));
+      const wn0=s==="R"?H.wn:exMir(H.wn);
+      /* 언더·오버그립은 바와 나란한 정도가 같으므로, 손바닥 방향(g.palm)이 정해진 동작은 반대로 뒤집힌 손을 크게 감점한다 */
+      const err=(p,d)=>{ const Mx=fo.clone().multiply(twP(p,1)).multiply(exRotM(J[s].wrist,mir(Rw0(d)))); let e=1-Math.abs(gk0.clone().transformDirection(Mx).dot(g.ax));
+        if(g.palm){ const c=wn0.clone().transformDirection(Mx).dot(g.palm); if(c<0.3) e+=(0.3-c)*2; } return e; };
       let bp=prA,bd=Math.max(-20,Math.min(35,wd)),be=err(bp,bd);
-      for(let p=prA-80;p<=prA+80;p+=8) for(const d of [-20,-8,4,16,28]){ const e=err(p,d); if(e<be){ be=e; bp=p; bd=d; } }
+      const span=g.palm?120:80;
+      for(let p=prA-span;p<=prA+span;p+=8) for(const d of [-20,-8,4,16,28]){ const e=err(p,d); if(e<be){ be=e; bp=p; bd=d; } }
       for(const st of [4,2,1]) for(let it=0;it<3;it++) for(const q of [[st,0],[-st,0],[0,st],[0,-st]]){ const p=bp+q[0], d=Math.max(-20,Math.min(35,bd+q[1])), e=err(p,d); if(e<be){ be=e; bp=p; bd=d; } }
       prA=bp; wd=bd;
     }
@@ -4679,6 +4683,7 @@ function exArmFix(def){
     if(PA){ tg.y=PA.y+(PB.y-PA.y)*p; tg.z=PA.z+(PB.z-PA.z)*p; }
     const cost=v=>{ const M=at(p,v), q=fistR(M); let c=q.distanceToSquared(tg)+1e-7*(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]+v[3]*v[3]);
       if(def.fvert){ const d=q.clone().sub(elbR(M)).normalize(); c+=def.fvert*0.01*(1-d.y); }
+      if(def.palm){ const w=ex.J.H.wn.clone().transformDirection(M[exBI("R","hand")]).dot(g.R.palm); if(w<0.3) c+=(0.3-w)*0.02; }
       return c; };
     let best=cost(f);
     for(const st of [8,4,2,1,0.5]) for(let it=0;it<6;it++){ let imp=false;
@@ -4708,7 +4713,8 @@ function exGripOf(def){
   const held=(def.props||[]).filter(p=>EX_EQUIP.test(p.t)); const g={R:Object.assign({},EX_HAND0),L:Object.assign({},EX_HAND0)};
   /* 바 방향: 바벨·손잡이·케이블·풀업 바는 좌우(x), 평행봉은 앞뒤(z). 덤벨은 손에 맞춰 돌아가므로 맞출 필요 없음 */
   const ax=held.some(p=>p.t==="dipbars")?new T.Vector3(0,0,1):held.some(p=>p.t!=="dumbbell")?new T.Vector3(1,0,0):null;
-  if(held.length){ const one=held.length===1&&held[0].t==="dumbbell"&&held[0].side; ["R","L"].forEach(s=>{ if(!one||one===s) g[s]={pr:def.pr!==undefined?def.pr:170,c:1,ax:ax}; }); }
+  const palm=def.palm?new T.Vector3().fromArray(def.palm).normalize():null;   /* 손바닥이 향할 방향(예: 렛풀다운 오버그립 = 앞) */
+  if(held.length){ const one=held.length===1&&held[0].t==="dumbbell"&&held[0].side; ["R","L"].forEach(s=>{ if(!one||one===s) g[s]={pr:def.pr!==undefined?def.pr:170,c:1,ax:ax,palm:palm}; }); }
   const hd=def.hand||{}; ["R","L"].forEach(s=>Object.assign(g[s],hd.R||hd.L?(hd[s]||{}):hd));
   def.gripCfg=g; return g;
 }
