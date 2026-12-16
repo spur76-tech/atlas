@@ -4080,9 +4080,9 @@ const EX_DEFS=[
   anchor:{pt:"kneeL",fy:0.5},pr:90,hand:{L:{pr:176,c:0.05,flat:true}},props:[{t:"box",s:[0.3,0.45,1.0],c:[0.12,0.225,0.32],rel:"kneeL",mat:"pad"},{t:"dumbbell",side:"R"}],
   cam:{at:"chest",th:-1.3,ph:1.38,r:28},m:{ag:["lat","rhombMaj","rhombMin","trapM","deltP"],syn:["teres","bic","brach"],stab:["iliocost","longis","spinalis","rectAb"],ant:["pecL","deltA"]},tiles:[EXT.elb,EXT.sh,EXT.tr]},
  /* ---------- 하체 ---------- */
- {id:"squat",cat:"legs",ko:"스쿼트",en:"Back Squat",cd:-1,t0:"선 자세",t1:"앉은 자세(바닥)",ct:"일어서기",et:"천천히 앉기",
+ {id:"squat",cat:"legs",palm:[0,0,1],ko:"스쿼트",en:"Back Squat",cd:-1,t0:"선 자세",t1:"앉은 자세(바닥)",ct:"일어서기",et:"천천히 앉기",
   desc:"바벨을 등 위쪽에 올리고 엉덩이를 뒤로 빼며 앉았다 일어섭니다. 대퇴사두근 (넙다리네갈래근)·대둔근 (큰볼기근)이 주로 일하고 척추기립근 (척추세움근)·배근육이 몸통을 지탱합니다.",
-  keys:[{t:0,P:0,B:{leg:[0,0],sh:[32,40,90],elb:110}},{t:1,P:42,Lu:5,B:{leg:[102,-36],sh:[32,40,90],elb:110}}],
+  keys:[{t:0,P:0,B:{leg:[0,0],sh:[35,40,110],elb:120}},{t:1,P:42,Lu:5,B:{leg:[102,-36],sh:[35,40,110],elb:120}}],
   anchor:{pt:"feet"},props:[{t:"barbell",r:0.22,at:"traps"}],cam:{at:"pelvis",th:-1.15,ph:1.45,r:30},
   m:{ag:["quad","glMax"],syn:["add","soleus"],stab:["iliocost","longis","spinalis","rectAb","ham"],ant:["ilio","tibA"]},tiles:[EXT.kn,EXT.hip,EXT.an,EXT.tr]},
  {id:"legpress",cat:"legs",ko:"레그 프레스",en:"Leg Press",cd:-1,t0:"다리를 편 자세",t1:"무릎을 굽힌 자세",ct:"밀어내기",et:"천천히 굽히기",
