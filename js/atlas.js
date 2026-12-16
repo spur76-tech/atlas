@@ -2498,6 +2498,51 @@ function elCenter(list){
   list.forEach(o=>elPoints(o,7).forEach(p=>{c.add(p);n++;}));
   return n?c.multiplyScalar(1/n):null;
 }
+/* 정밀 팔 모델(d-upper)의 손을 기구를 움켜쥔 모양으로 만든다 — 시뮬레이터가 켜져 있는 동안만 쓰고 끄면 원래 모양으로 되돌린다.
+   쥐는 각도와 바가 지나는 점은 운동 동작과 같은 방법(exHand)으로 구하고, 손가락 뼈와 손가락을 지나는 힘줄·혈관·신경 정점을
+   가장 가까운 손가락 마디에 붙여 함께 굽힌다(마디 경계 1 cm는 부드럽게 섞음). 손 모양은 동작 중에 바뀌지 않으므로 한 번만 계산한다. */
+function elCurlHand(meshes,nm,isUL,sameSide,pivot){
+  if(realElbow.curl!==undefined) return realElbow.curl;
+  realElbow.curl=null;
+  const bones=meshes.filter(o=>o.userData.ctx&&/^(scaphoid|lunate( bone)?|triquetrum|pisiform|trapezium|trapezoid|capitate|hamate|sesamoid_bones_of_hand)$|metacarpal|phalanx of .*finger$/i.test(nm(o))&&!/of foot/i.test(nm(o))&&sameSide(o));
+  const carp=bones.filter(o=>/^(scaphoid|lunate|capitate|hamate|trapezi|triquetrum)/i.test(nm(o)));
+  if(carp.length<3) return null;
+  const wrist=exAvg([].concat(...carp.map(o=>elPoints(o,3))));
+  const H=exHand(bones,nm,{wrist:wrist,elbow:pivot}); if(!H||!H.gripA) return null;
+  const rot=(c,k,a)=>new T.Matrix4().makeTranslation(c.x,c.y,c.z).multiply(new T.Matrix4().makeRotationAxis(k,deg(a))).multiply(new T.Matrix4().makeTranslation(-c.x,-c.y,-c.z));
+  const SEG={}, chains=[[2,"f2"],[3,"f3"],[4,"f4"],[5,"f5"]].map(([f,g])=>["p","m","d"].map(k=>g+k)).concat([["t1p","t1d"]]);
+  chains.forEach(keys=>{ const A=keys[0]==="t1p"?H.gripA.t1:H.gripA[keys[0].slice(0,2)]; let M=new T.Matrix4(), par=null;
+    keys.forEach((k,i)=>{ const b=H.bones[k]; M=M.clone().multiply(rot(b.c,b.k,A[i]));
+      let L=0; H.pts[k].forEach(p=>{ L=Math.max(L,p.clone().sub(b.c).dot(b.v)); });
+      SEG[k]={M:M,par:par,c:b.c,v:b.v,L:L}; par=k; }); });
+  const keys=Object.keys(SEG), ss=t=>{ t=Math.min(1,Math.max(0,t)); return t*t*(3-2*t); };
+  const box=new T.Box3(); keys.forEach(k=>H.pts[k].forEach(p=>box.expandByPoint(p))); box.expandByScalar(0.03);
+  const v=new T.Vector3(), a=new T.Vector3(), b=new T.Vector3();
+  const move=(p)=>{ /* p: 모델 좌표 → 굽힌 위치. 손가락에서 먼 점은 그대로 */
+    if(!box.containsPoint(p)) return false;
+    let best=null, bd=0.022;
+    for(const k of keys){ const S=SEG[k]; const t=v.copy(p).sub(S.c).dot(S.v), tc=Math.min(S.L,Math.max(0,t)); const d=v.copy(S.c).addScaledVector(S.v,tc).distanceTo(p); if(d<bd){ bd=d; best=k; } }
+    if(!best) return false;
+    const S=SEG[best], t=v.copy(p).sub(S.c).dot(S.v), w=ss((t+0.006)/0.012);
+    a.copy(p).applyMatrix4(S.M); if(w>=1){ p.copy(a); return true; }
+    if(S.par) b.copy(p).applyMatrix4(SEG[S.par].M); else b.copy(p);
+    p.copy(b).lerp(a,w); return true; };
+  const out=[];
+  meshes.forEach(o=>{
+    const isBone=bones.indexOf(o)>=0&&/phalanx/i.test(nm(o));
+    if(!isBone&&!(isUL(o)&&sameSide(o))) return;
+    const g=o.geometry; if(!g.boundingBox) g.computeBoundingBox();
+    if(!g.boundingBox.clone().applyMatrix4(o.matrix).intersectsBox(box)) return;
+    const gc=g.clone(), pa=gc.attributes.position, Mi=o.matrix.clone().invert(); let n=0; const p=new T.Vector3();
+    for(let i=0;i<pa.count;i++){ p.set(pa.getX(i),pa.getY(i),pa.getZ(i)).applyMatrix4(o.matrix); if(move(p)){ p.applyMatrix4(Mi); pa.setXYZ(i,p.x,p.y,p.z); n++; } }
+    if(!n) return;
+    gc.computeVertexNormals(); gc.computeBoundingBox(); gc.computeBoundingSphere();
+    o.userData.geoOrig=o.geometry; o.userData.geoCurl=gc; out.push(o);
+  });
+  realElbow.curl={meshes:out,grip:H.grip.clone(),gk:H.gk.clone()};
+  return realElbow.curl;
+}
+function elCurlSet(on){ const C=realElbow.curl; if(C) C.meshes.forEach(o=>{ o.geometry=on?o.userData.geoCurl:o.userData.geoOrig; }); }
 function realElbowSetup(){
   const root=realCache["d-upper"]; if(!root) return false;
   if(realElbow.root===root&&realElbow.ready) return true;
@@ -2527,6 +2572,8 @@ function realElbowSetup(){
   if(test(-1)<test(1)) K.negate();
   const ant=bicC.clone().sub(pivot); ant.addScaledVector(A,-ant.dot(A)).normalize();  /* 앞쪽(굽힘쪽) 방향 */
 
+  /* 손을 움켜쥔 모양으로 (분류·변형은 굽힌 손 모양으로 계산) */
+  const curl=elCurlHand(meshes,nm,isUL,sameSide,pivot); elCurlSet(true);
   /* 3) 구조 분류: 고정 / 아래팔과 함께 회전 / 정점 단위로 휘어짐 */
   const B=0.018, rigid=[], deform=[];
   const sOf=p=>{const d=p.clone().sub(pivot); return d.dot(A)+0.6*Math.min(0,d.dot(ant));};
@@ -2539,7 +2586,7 @@ function realElbowSetup(){
     pts.forEach(p=>{const s=sOf(p); lo=Math.min(lo,s); hi=Math.max(hi,s);});
     if(mi<0&&lo>B) return;                                             /* 팔꿈치 위쪽에만 있는 구조 */
     if(mi<0&&hi<-B){ rigid.push({o:o,base:o.matrix.clone()}); return; } /* 아래팔·손에만 있는 구조 */
-    deform.push(elMakeDeform(o,pts,sOf,B,mi>=0?EL_MUSCLES[mi]:null));
+    const dd=elMakeDeform(o,pts,sOf,B,mi>=0?EL_MUSCLES[mi]:null); if(o.userData.geoOrig) dd.geo0=o.userData.geoOrig; deform.push(dd);
   });
   /* 4) 손에 쥔 덤벨 — 손잡이는 굽힘 축과 나란히, 손바닥 앞쪽에. 아래팔과 함께 회전한다 */
   if(!realElbow.db){
@@ -2550,8 +2597,8 @@ function realElbowSetup(){
     realElbow.db=[new T.Mesh(hd,hm),new T.Mesh(geoP,gm)];
   }
   {
-    const grip=handC.clone().addScaledVector(ant,.016).addScaledVector(A,-.012);
-    const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),K.clone().normalize());
+    const grip=curl?curl.grip.clone():handC.clone().addScaledVector(ant,.016).addScaledVector(A,-.012);
+    const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),(curl?curl.gk:K).clone().normalize());
     realElbow.dbBase=new T.Matrix4().compose(grip,q,new T.Vector3(1,1,1));
     realElbow.db.forEach(m=>{ m.matrixAutoUpdate=false; m.castShadow=true; m.userData.isRight=true; m.userData.dumbbell=true; });
   }
@@ -2589,7 +2636,7 @@ function elMakeDeform(o,pts,sOf,B,muscle){
   return d;
 }
 function elSwap(on){
-  const E=realElbow;
+  const E=realElbow; elCurlSet(on);
   if(E.db){ E.rigid=E.rigid.filter(r=>!r.o.userData.dumbbell);
     E.db.forEach(m=>{ if(on){ E.root.add(m); m.matrix.copy(E.dbBase); E.rigid.push({o:m,base:E.dbBase.clone()}); }
       else if(m.parent) m.parent.remove(m); }); }
@@ -3648,7 +3695,7 @@ function puSetup(){
   if(!(sph.r>0.012&&sph.r<0.04)){ console.warn("[턱걸이] 위팔뼈머리 맞춤 실패",sph.r); return false; }
   const gh=sph.c;
   /* 2) 손아귀 위치: 둘째~다섯째 손가락 첫마디뼈 중심 */
-  const grip=elCenter(fingers);
+  const grip=realElbow.curl?realElbow.curl.grip.clone():elCenter(fingers);   /* 움켜쥔 손에서 바가 지나는 점 */
   /* 3) 반투명 뼈대 분절: 0 몸통(나머지 전부), 1 어깨뼈·빗장뼈, 2 위팔뼈, 3 아래팔·손 */
   const rigid=ctx.map(o=>({o:o,base:o.matrix.clone(),seg:o===humerus?2:girdle.indexOf(o)>=0?1:fore.indexOf(o)>=0?3:0}));
   /* 4) 거리장: 상지 모델이 차지하는 공간을 2 cm 격자로 나눠 몸통·어깨뼈·팔(위팔+아래팔+손) 뼈까지의 거리를 잰다 */
@@ -3681,7 +3728,7 @@ function puSetup(){
       const e=Math.min(1,Math.max(0,(BE-sOf(p))/(2*BE))); WE[i]=armF===2?e*e*(3-2*e)*w2:0;   /* 팔꿈치 아래쪽이라도 몸통에 붙은 정점은 팔꿈치를 따라가지 않음 */
       const r=Math.min(1,Math.max(0,(p.distanceTo(gh)-0.07)/0.08)); LB[i]=r*r*(3-2*r);   /* 어깨에서 먼 정점은 위치를 선형으로 섞어 근육이 곧게 늘어나게 함 */
     }
-    const d={o:o,base:base,geo0:geo0,geo:geo,P0:P0,N0:N0,T:TT,WE:WE,LB:LB,W0:W0,W1:W1,muscle:g||null,girth:1};
+    const d={o:o,base:base,geo0:o.userData.geoOrig||geo0,geo:geo,P0:P0,N0:N0,T:TT,WE:WE,LB:LB,W0:W0,W1:W1,muscle:g||null,girth:1};
     if(g){
       /* 굵기: 근육 배(가운데) 부분을 표면의 바깥 방향(법선)으로 부풀린다. 반지름은 근육 단면 크기에서 정하되 2 cm를 넘지 않게 해
          넓고 납작한 근육(넓은등근 등)도 두께만 늘어나게 한다 */
@@ -3702,7 +3749,7 @@ function puSetup(){
     return {def:g,meshes:ms,mats:mats,color0:mats.map(m=>m.color.clone()),sid:ms.length?ms[0].o.userData.id:null,act:0,len:1,girth:1};
   }).filter(g=>g.meshes.length);
   /* 봉 위치: 매달린 자세(p=0)에서의 손아귀 위치(발이 바닥에서 조금 뜨도록 5 cm 위) */
-  pull.bar=null; const f0=puFrames(puAngles(0)); pull.bar=f0.hand.clone().add(new T.Vector3(0,0.05,0));
+  pull.bar=null; const f0=puFrames(puAngles(0)); pull.bar=f0.hand.clone().add(new T.Vector3(0,realElbow.curl?0:0.05,0));
   pull.tr0=puFrames(puAngles(0)).tr.clone();
   const L=Math.max(0.5,Math.abs(pull.bar.x)+0.25);
   const bg=new T.CylinderGeometry(0.014,0.014,2*L,28); bg.rotateZ(Math.PI/2);
@@ -3766,6 +3813,7 @@ function puApply(){
   });
 }
 function puSwap(on){
+  elCurlSet(on);
   pull.deform.forEach(d=>{ d.o.geometry=on?d.geo:d.geo0; d.o.matrix.copy(on?new T.Matrix4():d.base); d.o.matrixAutoUpdate=false; d.o.frustumCulled=!on; });
   if(on){ if(pull.barMesh&&!pull.barMesh.parent) pull.root.add(pull.barMesh); }
   else{
@@ -3979,12 +4027,12 @@ const EX_BASIC=[{id:"b-elbow",ko:"팔꿈치 굽히고 펴기",en:"Elbow flexion"
 const EX_SUP={P:-90}, BENCH=[{t:"box",s:[0.32,0.45,1.25],c:[0,0.225,-0.08],rel:"backMid",mat:"pad"}];
 const EX_DEFS=[
  /* ---------- 가슴 ---------- */
- {id:"bench",cat:"chest",ko:"벤치프레스",en:"Bench Press",cd:1,t0:"바가 가슴에",t1:"팔을 편 자세",ct:"밀어 올리기",et:"천천히 내리기",
+ {id:"bench",cat:"chest",gw:0.8,ko:"벤치프레스",en:"Bench Press",cd:1,t0:"바가 가슴에",t1:"팔을 편 자세",ct:"밀어 올리기",et:"천천히 내리기",
   desc:"벤치에 누워 바벨을 가슴까지 내렸다가 밀어 올립니다. 가슴 전체·어깨 앞·상완삼두근 (위팔세갈래근)을 함께 쓰는 대표적인 복합 운동입니다.",
   keys:[{t:0,P:-90,B:{sh:[-18,72,0],elb:92,hip:[-15,0],kn:85,an:0,wr:[-15,0]}},{t:1,P:-90,B:{sh:[78,92,0],elb:5,hip:[-15,0],kn:85,an:0,wr:[-8,0]}}],
   anchor:{pt:"backT",fy:0.47},props:BENCH.concat([{t:"barbell"}]),cam:{at:"chest",th:-1.25,ph:1.2,r:26},
   m:{ag:["pecL","deltA","tri"],syn:["pecU","serr"],stab:["infra","teresMin","supra","subscap","lat"],ant:["deltP","bic"]},tiles:[EXT.elb,EXT.sh,EXT.pl]},
- {id:"incline",cat:"chest",ko:"인클라인 벤치프레스",en:"Incline Bench Press",cd:1,t0:"바가 윗가슴에",t1:"팔을 편 자세",ct:"밀어 올리기",et:"천천히 내리기",
+ {id:"incline",cat:"chest",gw:0.72,ko:"인클라인 벤치프레스",en:"Incline Bench Press",cd:1,t0:"바가 윗가슴에",t1:"팔을 편 자세",ct:"밀어 올리기",et:"천천히 내리기",
   desc:"등받이를 30~45° 세운 벤치에서 바벨을 밀어 올립니다. 팔이 머리 쪽으로 더 올라가 대흉근 (큰가슴근) 윗부분(빗장 부분)과 어깨 앞을 더 많이 씁니다.",
   keys:[{t:0,P:-45,B:{sh:[20,72,0],elb:100,leg:[90,0],wr:[-15,0]}},{t:1,P:-45,B:{sh:[80,0,0],shW:178,elb:5,leg:[90,0],wr:[-8,0]}}],
   anchor:{pt:"seat",fy:0.5},props:[{t:"box",s:[0.34,0.06,0.42],c:[0,0.47,0.08],rel:"seat",mat:"pad"},{t:"box",s:[0.32,0.06,0.95],c:[0,0.0,-0.02],rel:"backMid",relY:true,rx:45,mat:"pad"},{t:"barbell"}],
@@ -4010,12 +4058,12 @@ const EX_DEFS=[
   keys:[{t:0,P:62,Lu:8,B:{leg:[58,-22],sh:[90,0,0],shW:0,elb:0}},{t:1,P:0,B:{leg:[0,0],sh:[90,0,0],shW:0,elb:0}}],
   anchor:{pt:"feet"},props:[{t:"barbell",r:0.22}],cam:{at:"pelvis",th:-1.15,ph:1.45,r:30},
   m:{ag:["glMax","ham","iliocost","longis","spinalis"],syn:["quad","add","trapU"],stab:["lat","rhombMaj","rhombMin","levator","rectAb","fflex"],ant:["ilio","tibA"]},tiles:[EXT.hip,EXT.kn,EXT.tr]},
- {id:"pulldown",cat:"back",ko:"풀업 / 렛풀다운",en:"Lat Pulldown",cd:1,t0:"팔을 뻗은 자세",t1:"바를 가슴 앞까지",ct:"끌어내리기",et:"천천히 올리기",
+ {id:"pulldown",cat:"back",gw:0.8,fvert:1,path:[M=>exPt("hands",M),M=>exPt("chest",M).add(new T.Vector3(0,0.05,0.08))],ko:"풀업 / 렛풀다운",en:"Lat Pulldown",cd:1,t0:"팔을 뻗은 자세",t1:"바를 가슴 앞까지",ct:"끌어내리기",et:"천천히 올리기",
   desc:"앉아서 머리 위의 바를 넓게 잡고 가슴 앞까지 끌어내립니다. 풀업과 같은 수직 끌어당기기 동작으로 광배근 (넓은등근)을 넓게 발달시킵니다. (매달려 하는 풀업은 '기본 동작 › 턱걸이'에서 볼 수 있습니다.)",
-  keys:[{t:0,P:-8,B:{sh:[12,165,55],elb:8,leg:[90,0]}},{t:1,P:-12,B:{sh:[12,40,55],elb:118,leg:[90,0]}}],
+  keys:[{t:0,P:-8,B:{sh:[12,150,40],elb:8,leg:[90,0]}},{t:1,P:-12,B:{sh:[30,60,10],elb:110,leg:[90,0]}}],
   anchor:{pt:"seat",fy:0.47},props:[{t:"box",s:[0.4,0.08,0.4],c:[0,0.43,0.05],rel:"seat",mat:"pad"},{t:"cable",to:[0,2.45,0.05],len:1.1}],
   cam:{at:"chest",th:-2.55,ph:1.42,r:31},m:{ag:["lat","teres"],syn:["bic","brach","brr","rhombMaj","rhombMin","trapL","deltP"],stab:["rectAb"],ant:["deltA","pecU","tri"]},tiles:[EXT.sh,EXT.elb,EXT.pl]},
- {id:"bbrow",cat:"back",ko:"바벨로우 / 덤벨로우",en:"Bent-over Row",cd:1,t0:"팔을 내린 자세",t1:"바를 배꼽 쪽으로",ct:"당기기",et:"천천히 내리기",
+ {id:"bbrow",cat:"back",gw:0.54,ko:"바벨로우 / 덤벨로우",en:"Bent-over Row",cd:1,t0:"팔을 내린 자세",t1:"바를 배꼽 쪽으로",ct:"당기기",et:"천천히 내리기",
   desc:"상체를 숙인 채 바벨을 배꼽 쪽으로 당깁니다. 어깨뼈를 모으며 등 가운데(능형근[마름근]·승모근[등세모근])와 광배근 (넓은등근)이 두께를 만듭니다.",
   keys:[{t:0,P:52,Lu:5,B:{leg:[25,-15],sh:[90,0,0],shW:0,elb:0,sc:[0,5]}},{t:1,P:52,Lu:5,B:{leg:[25,-15],sh:[80,0,0],shW:-78,elb:98,sc:[0,-14]}}],
   anchor:{pt:"feet"},props:[{t:"barbell",r:0.22}],cam:{at:"chest",th:-1.25,ph:1.42,r:28},
@@ -4063,7 +4111,7 @@ const EX_DEFS=[
   anchor:{pt:"toes",fy:0.11},props:[{t:"box",s:[0.55,0.1,0.22],c:[0,0.05,0.03],rel:"toes",mat:"dark"},{t:"dumbbell"}],pr:90,
   cam:{at:"pelvis",th:-1.3,ph:1.5,r:30,dy:0.05},m:{ag:["gastro","soleus"],syn:[],stab:["glMed","rectAb","quad"],ant:["tibA"]},tiles:[EXT.an,EXT.kn]},
  /* ---------- 어깨 ---------- */
- {id:"ohp",cat:"shoulder",ko:"오버헤드 프레스",en:"Overhead Press",cd:1,t0:"바가 어깨 앞",t1:"머리 위로 편 자세",ct:"밀어 올리기",et:"천천히 내리기",
+ {id:"ohp",cat:"shoulder",gw:0.52,ko:"오버헤드 프레스",en:"Overhead Press",cd:1,t0:"바가 어깨 앞",t1:"머리 위로 편 자세",ct:"밀어 올리기",et:"천천히 내리기",
   desc:"선 채로 어깨 앞의 바벨을 머리 위로 밀어 올립니다. 삼각근 (어깨세모근) 앞·가운데 부분과 상완삼두근 (위팔세갈래근)이 주로 일하고, 몸통 근육이 몸을 곧게 지탱합니다.",
   keys:[{t:0,P:0,B:{sh:[50,58,0],elb:125,wr:[-25,0]}},{t:1,P:0,B:{sh:[50,172,0],elb:5,wr:[-8,0]}}],
   anchor:{pt:"feet"},props:[{t:"barbell",r:0.2}],cam:{at:"chest",th:-0.9,ph:1.45,r:31,dy:0.05},
@@ -4076,13 +4124,13 @@ const EX_DEFS=[
   desc:"덤벨을 몸 앞으로 어깨 높이까지 들어 올립니다. 삼각근 (어깨세모근) 앞부분과 대흉근 (큰가슴근) 윗부분을 씁니다.",
   keys:[{t:0,B:{sh:[90,5,0],elb:10}},{t:1,B:{sh:[90,95,0],elb:10}}],anchor:{pt:"feet"},props:[{t:"dumbbell"}],cam:{at:"chest",th:-1.2,ph:1.45,r:28},
   m:{ag:["deltA"],syn:["pecU","serr"],stab:["trapU","rectAb"],ant:["deltP","lat"]},tiles:[EXT.sh,EXT.elb]},
- {id:"facepull",cat:"shoulder",ko:"페이스 풀 / 리버스 펙덱 플라이",en:"Face Pull",cd:1,t0:"팔을 앞으로 뻗은 자세",t1:"손이 얼굴 옆",ct:"당기기",et:"천천히 보내기",
+ {id:"facepull",cat:"shoulder",rope:true,ko:"페이스 풀 / 리버스 펙덱 플라이",en:"Face Pull",cd:1,t0:"팔을 앞으로 뻗은 자세",t1:"손이 얼굴 옆",ct:"당기기",et:"천천히 보내기",
   desc:"얼굴 높이의 케이블 로프를 얼굴 쪽으로 당기며 팔꿈치를 벌리고 어깨를 바깥돌림합니다. 삼각근 (어깨세모근) 뒷부분과 등 위쪽을 보완합니다.",
   keys:[{t:0,B:{sh:[90,92,0],elb:8,sc:[0,10]}},{t:1,B:{sh:[-12,92,72],elb:95,sc:[0,-15]}}],anchor:{pt:"feet"},
   props:[{t:"cable",to:[0,1.62,1.0],len:0.3}],pr:90,cam:{at:"chest",th:-2.4,ph:1.4,r:28},
   m:{ag:["deltP","infra","teresMin","trapM","rhombMaj","rhombMin"],syn:["trapL","teres"],stab:["rectAb"],ant:["pecL","deltA","subscap"]},tiles:[EXT.pl,EXT.sh,EXT.elb]},
  /* ---------- 팔 ---------- */
- {id:"curl",cat:"arms",ko:"바벨 컬 / 덤벨 컬",en:"Biceps Curl",cd:1,t0:"팔을 편 자세",t1:"팔꿈치를 굽힌 자세",ct:"들어 올리기",et:"천천히 내리기",
+ {id:"curl",cat:"arms",gw:0.5,ko:"바벨 컬 / 덤벨 컬",en:"Biceps Curl",cd:1,t0:"팔을 편 자세",t1:"팔꿈치를 굽힌 자세",ct:"들어 올리기",et:"천천히 내리기",
   desc:"위팔을 몸 옆에 고정한 채 팔꿈치를 굽혀 바벨을 들어 올립니다. 상완이두근 (위팔두갈래근)과 상완근 (위팔근)이 주로 일합니다.",
   keys:[{t:0,B:{sh:[90,5,0],elb:5,wr:[0,0]}},{t:1,B:{sh:[90,14,0],elb:140,wr:[4,0]}}],anchor:{pt:"feet"},props:[{t:"barbell",r:0.12}],pr:0,cam:{at:"chest",th:-1.1,ph:1.45,r:26},
   m:{ag:["bic","brach"],syn:["brr"],stab:["fflex","deltA","rectAb"],ant:["tri"]},tiles:[EXT.elb,EXT.sh]},
@@ -4090,12 +4138,12 @@ const EX_DEFS=[
   desc:"손바닥이 서로 마주 보게 덤벨을 잡고 팔꿈치를 굽힙니다. 상완요골근 (위팔노근)과 상완근 (위팔근)을 더 많이 씁니다.",
   keys:[{t:0,B:{sh:[90,5,0],elb:5}},{t:1,B:{sh:[90,12,0],elb:135}}],anchor:{pt:"feet"},props:[{t:"dumbbell"}],pr:90,cam:{at:"chest",th:-1.1,ph:1.45,r:26},
   m:{ag:["brr","brach"],syn:["bic"],stab:["fflex","rectAb"],ant:["tri"]},tiles:[EXT.elb,EXT.sh]},
- {id:"pushdown",cat:"arms",ko:"케이블 트라이셉스 푸시다운",en:"Triceps Pushdown",cd:1,t0:"팔꿈치를 굽힌 자세",t1:"팔을 아래로 편 자세",ct:"눌러 내리기",et:"천천히 올리기",
+ {id:"pushdown",cat:"arms",gw:0.38,ko:"케이블 트라이셉스 푸시다운",en:"Triceps Pushdown",cd:1,t0:"팔꿈치를 굽힌 자세",t1:"팔을 아래로 편 자세",ct:"눌러 내리기",et:"천천히 올리기",
   desc:"위팔을 몸 옆에 붙인 채 높은 곳의 케이블을 아래로 눌러 팔꿈치를 폅니다. 상완삼두근 (위팔세갈래근)을 따로 씁니다.",
   keys:[{t:0,P:10,B:{leg:[0,0],sh:[90,8,0],elb:100}},{t:1,P:10,B:{leg:[0,0],sh:[90,8,0],elb:5}}],anchor:{pt:"feet"},
   props:[{t:"cable",to:[0,2.05,0.32],len:0.3}],cam:{at:"chest",th:-1.2,ph:1.45,r:27},
   m:{ag:["tri"],syn:[],stab:["lat","rectAb","fflex"],ant:["bic","brach"]},tiles:[EXT.elb,EXT.sh]},
- {id:"lyingext",cat:"arms",ko:"라잉 트라이셉스 익스텐션",en:"Lying Triceps Extension",cd:-1,t0:"팔을 편 자세",t1:"바가 이마 쪽으로",ct:"팔 펴기",et:"천천히 굽히기",
+ {id:"lyingext",cat:"arms",gw:0.45,ko:"라잉 트라이셉스 익스텐션",en:"Lying Triceps Extension",cd:-1,t0:"팔을 편 자세",t1:"바가 이마 쪽으로",ct:"팔 펴기",et:"천천히 굽히기",
   desc:"벤치에 누워 위팔을 머리 쪽으로 기울인 채 팔꿈치만 굽혔다 폅니다. 어깨를 굽힌 자세라 상완삼두근 장두 (위팔세갈래근 긴갈래)가 더 늘어나 크게 자극됩니다.",
   keys:[{t:0,P:-90,B:{sh:[88,105,0],elb:5,hip:[-15,0],kn:85}},{t:1,P:-90,B:{sh:[88,110,0],elb:122,hip:[-15,0],kn:85}}],
   anchor:{pt:"backT",fy:0.47},props:BENCH.concat([{t:"barbell",r:0.12}]),cam:{at:"chest",th:-1.4,ph:1.2,r:26},
@@ -4608,7 +4656,37 @@ function exPose(def,p){
   const res=exResolve(a), rb=exResolve(b);
   const L=(x,y)=>Array.isArray(x)?x.map((v,i)=>L(v,y[i])):typeof x==="number"?x+(y-x)*u:x;
   const out={}; Object.keys(res).forEach(k=>{ out[k]=(typeof res[k]==="object"&&!Array.isArray(res[k]))?(()=>{const o={}; Object.keys(res[k]).forEach(q=>o[q]=L(res[k][q],rb[k][q])); return o;})():L(res[k],rb[k]); });
+  if(def.armFix){ /* 바를 쥔 두 손 간격을 일정하게 하는 팔 각도 보정(exArmFix) */
+    const F=def.armFix, x=t*(F.length-1), i=Math.min(F.length-2,Math.floor(x)), w=x-i, f=F[i].map((v,j)=>v+(F[i+1][j]-v)*w);
+    ["R","L"].forEach(sd=>{ const r=out[sd]; r.sh=[r.sh[0]+f[0],r.sh[1]+f[1],r.sh[2]+f[3]]; r.elb=Math.max(0,r.elb+f[2]); });
+  }
   return out;
+}
+/* 바(바벨·손잡이)는 단단한 막대라 동작 내내 두 손 간격이 같아야 한다. 키프레임만 보간하면 손이 바 위에서 미끄러지므로,
+   동작을 11단계로 나눠 손이 바 폭(def.gw, 없으면 시작 자세 폭)에 놓이도록 어깨(면·올림·돌림)와 팔꿈치 각을 조금씩 보정한다.
+   def.path=[[y,z]끝점 기준점,...]가 있으면 손이 지나갈 높이·앞뒤 위치도 그 경로로 맞춘다. 처음 한 번만 계산해 둔다. */
+function exArmFix(def){
+  if(def.armFix!==undefined) return;
+  const held=(def.props||[]).some(p=>/^(barbell|ezbar|handle|cable)$/.test(p.t));
+  if(!held||def.rope){ def.armFix=null; return; }
+  const seg=n=>EX_SEG.indexOf(n), g=exGripOf(def);
+  const at=(p,f)=>{ def.armFix=f?[f,f]:null; const an=exPose(def,p); an.grip=g; return exMats(an,new T.Vector3()); };
+  const fistR=M=>ex.J.R.fist.clone().applyMatrix4(M[exBI("R","hand")]), elbR=M=>ex.J.R.elbow.clone().applyMatrix4(M[seg("foreR")]);
+  const M0=at(0,null), W=def.gw||fistR(M0).distanceTo(ex.J.L.fist.clone().applyMatrix4(M0[exBI("L","hand")]));
+  const N=11, out=[]; let f=[0,0,0,0]; const PA=def.path?def.path[0](at(0,null)):null, PB=def.path?def.path[1](at(1,null)):null;
+  for(let i=0;i<N;i++){ const p=i/(N-1), Mo=at(p,null), o=fistR(Mo), sx=Math.sign(o.x)||-1;
+    let tg=new T.Vector3(sx*W/2,o.y,o.z);
+    if(PA){ tg.y=PA.y+(PB.y-PA.y)*p; tg.z=PA.z+(PB.z-PA.z)*p; }
+    const cost=v=>{ const M=at(p,v), q=fistR(M); let c=q.distanceToSquared(tg)+1e-7*(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]+v[3]*v[3]);
+      if(def.fvert){ const d=q.clone().sub(elbR(M)).normalize(); c+=def.fvert*0.01*(1-d.y); }
+      return c; };
+    let best=cost(f);
+    for(const st of [8,4,2,1,0.5]) for(let it=0;it<6;it++){ let imp=false;
+      for(let j=0;j<4;j++) for(const sg of [1,-1]){ const v=f.slice(); v[j]+=sg*st; const c=cost(v); if(c<best){ best=c; f=v; imp=true; } }
+      if(!imp) break; }
+    out.push(f.slice());
+  }
+  def.armFix=out;
 }
 /* 키프레임 해석: B=양쪽 공통, R/L=한쪽. leg:[넙다리 각, 종아리 각](세상 기준 앞쪽+) → 엉덩·무릎·발목, shW=팔의 세상 기준 각 */
 function exResolve(k){
@@ -4660,7 +4738,7 @@ function exBuildProps(def,M0){
     if(pr.t==="barbell"){ const g=new T.Group(); g.add(exCyl(0.014,1.9,EX_METAL));
       [-1,1].forEach(s=>{ const pl=exCyl(pr.r||0.2,0.05,EX_DARK); pl.position.x=s*0.66; g.add(pl); const c=exCyl(0.025,0.2,EX_METAL); c.position.x=s*0.8; g.add(c); });
       G.add(g); dyn.push(M=>{ g.position.copy(exPt(pr.at||"hands",M)); }); }
-    else if(pr.t==="ezbar"||pr.t==="handle"){ const g=exCyl(0.013,pr.len||0.7,EX_METAL); G.add(g); dyn.push(M=>{ g.position.copy(exPt("hands",M)); }); }
+    else if(pr.t==="ezbar"||pr.t==="handle"){ const g=exCyl(0.013,Math.max(pr.len||0.7,(def.gw||0)+0.16),EX_METAL); G.add(g); dyn.push(M=>{ g.position.copy(exPt("hands",M)); }); }
     else if(pr.t==="dumbbell"){ (pr.side?[pr.side]:["R","L"]).forEach(s=>{ const g=new T.Group(); g.add(exCyl(0.016,0.16,EX_METAL));
       [-1,1].forEach(q=>{ const pl=exCyl(0.06,0.05,EX_DARK); pl.position.x=q*0.1; g.add(pl); }); G.add(g);
       dyn.push(M=>{ const J=ex.J[s], Mh=M[exBI(s,"hand")], gk=s==="R"?ex.J.H.gk.clone():exMir(ex.J.H.gk);
@@ -4678,7 +4756,7 @@ function exBuildProps(def,M0){
         const f=ex.J.floor, hh=p.y-f; [-1,1].forEach(q=>{ const post=exBox(0.05,hh,0.05,EX_DARK); post.position.set(p.x,f+hh/2,p.z+q*0.32); G.add(post); }); }); }
     else if(pr.t==="cable"){ pr.to=[pr.to[0],pr.to[1]+(pr.toFloor===false?0:ex.J.floor),pr.to[2]]; const line=new T.Mesh(new T.CylinderGeometry(0.004,0.004,1,6),EX_CABLE); G.add(line);
       const pul=new T.Mesh(new T.SphereGeometry(0.035,12,10),EX_DARK); pul.position.set(...pr.to); G.add(pul);
-      const h=exCyl(0.012,pr.len||0.5,EX_METAL); G.add(h);
+      const hw=ex.J.R.fist.clone().applyMatrix4(M0[exBI("R","hand")]).distanceTo(ex.J.L.fist.clone().applyMatrix4(M0[exBI("L","hand")])); const h=exCyl(0.012,def.rope?(pr.len||0.5):Math.max(pr.len||0.5,hw+0.16),EX_METAL); G.add(h);
       dyn.push(M=>{ const a=exPt(pr.from||"hands",M), b=new T.Vector3(...pr.to); h.position.copy(a);
         line.position.copy(a).add(b).multiplyScalar(.5); line.scale.set(1,a.distanceTo(b),1); line.quaternion.setFromUnitVectors(EX_Y,b.clone().sub(a).normalize()); }); }
     else if(pr.t==="pad"){ const s=pr.side||"R"; [s].concat(pr.both?["L"]:[]).forEach(sd=>{ const c=exCyl(0.045,0.22,EX_PAD); G.add(c);
@@ -4827,7 +4905,7 @@ function startEx(id){
     setTimeout(()=>{
       if(!ex.on||ex.def!==d) return;
       if(!ex.ready&&!exSetup()){ exFail("모델에서 관절 구조를 찾지 못했습니다."); return; }
-      exSwap(true);
+      exSwap(true); exArmFix(d);
       /* 받침점 목표 */
       const Mr=exMats(exResolve({}),new T.Vector3()), M0=exMats(exPose(d,0),new T.Vector3());
       const pr0=exPt(d.anchor.pt,Mr), pp0=exPt(d.anchor.pt,M0);
