@@ -2659,7 +2659,7 @@ function elApply(){
   const kx=K.x,ky=K.y,kz=K.z, c1=Math.cos(th), s1=Math.sin(th);
   realElbow.deform.forEach(d=>{
     const P=d.geo.attributes.position.array, N=d.geo.attributes.normal.array, P0=d.P0, N0=d.N0, W=d.W, n=W.length;
-    const lk=d.muscle?d.lenK-1:0, gk=d.muscle?d.girth-1:0, DA=d.DA, DR=d.DR;
+    const lk=d.muscle?d.lenK-1:0, gk=d.muscle?gVis(d.girth):0, DA=d.DA, DR=d.DR;
     for(let i=0;i<n;i++){
       const j=i*3, w=W[i];
       let x=P0[j],y=P0[j+1],z=P0[j+2];
@@ -2796,6 +2796,9 @@ function actLabel(act,mode){ const m=CM_KO[mode==="relax"||!mode?"iso":mode]; re
 function actClass(act){ return "el-state "+(act>=ACT_ON?"c":act>=ACT_WEAK?"w":"r"); }
 /* 굵기는 '원래 모델 대비 변화량'으로 보여 준다 (+30% / −8%). 100%를 넘는 숫자가 활성도로 오해되지 않게 함 */
 function girTxt(g){ const v=Math.round((g-1)*100); return (v>0?"+":v<0?"−":"±")+Math.abs(v)+"%"; }
+/* 화면에 보이는 굵기 변화 배율: 수축해 굵어지는 쪽만 1.8배로 크게 보여 준다(이완 시 가늘어지는 쪽과 표에 쓰는 % 숫자는 그대로) */
+const GIRTH_VIS=1.8;
+function gVis(g){ const k=(g||1)-1; return k>0?k*GIRTH_VIS:k; }
 function contractGirth(m,s,thr,force){
   const len=m.len||1, v=m.gPrevLen==null?0:(len-m.gPrevLen)/Math.max(s,1e-3); m.gPrevLen=len;
   m.gVel=(m.gVel||0)+(v-(m.gVel||0))*(1-Math.exp(-s*8));
@@ -3012,7 +3015,7 @@ function sqApply(){
   const kx=K.x,ky=K.y,kz=K.z;
   squat.deform.forEach(d=>{
     const P=d.geo.attributes.position.array, N=d.geo.attributes.normal.array, P0=d.P0, N0=d.N0, W=d.W, JI=d.JI, n=W.length;
-    const lk=d.muscle?d.lenK-1:0, gk=d.muscle?d.girth-1:0, DA=d.DA, DR=d.DR;
+    const lk=d.muscle?d.lenK-1:0, gk=d.muscle?gVis(d.girth):0, DA=d.DA, DR=d.DR;
     for(let i=0;i<n;i++){
       const j=i*3, jt=joints[JI[i]], e=jt.e, w=W[i];
       let x=P0[j],y=P0[j+1],z=P0[j+2];
@@ -3406,7 +3409,7 @@ function bdApply(){
   bend.deform.forEach(d=>{
     if(d.still&&d.done) return;
     const P=d.geo.attributes.position.array, N=d.geo.attributes.normal.array, P0=d.P0, N0=d.N0, W=d.W, SG=d.SG, n=W.length;
-    const lk=d.muscle?d.lenK-1:0, gk=d.muscle?d.girth-1:0, DA=d.DA, DR=d.DR;
+    const lk=d.muscle?d.lenK-1:0, gk=d.muscle?gVis(d.girth):0, DA=d.DA, DR=d.DR;
     for(let i=0;i<n;i++){
       const j=i*3, sg=SG[i];
       let x=P0[j],y=P0[j+1],z=P0[j+2], nx=N0[j],ny=N0[j+1],nz=N0[j+2];
@@ -3779,7 +3782,7 @@ function puApply(){
   const ce=Math.cos(te), se=Math.sin(te), cg=Math.cos(th), sg=Math.sin(th);
   pull.deform.forEach(d=>{
     const P=d.geo.attributes.position.array, N=d.geo.attributes.normal.array, P0=d.P0, N0=d.N0, TT=d.T, WE=d.WE, LB=d.LB, W0=d.W0, W1=d.W1, n=TT.length;
-    const gk=d.muscle?d.girth-1:0, DR=d.DR;
+    const gk=d.muscle?gVis(d.girth):0, DR=d.DR;
     for(let i=0;i<n;i++){
       const j=i*3;
       let x=P0[j],y=P0[j+1],z=P0[j+2], nx=N0[j],ny=N0[j+1],nz=N0[j+2];
@@ -4891,7 +4894,7 @@ function exTick(dt){
     const gR=Math.min(1.14,Math.max(.88,1/Math.sqrt(g.len||1)))*.86;   /* 힘이 빠진(이완) 굵기 */
     g.meshes.forEach(m=>{ const sideK=(d.side&&d.side[m.userData.side]!==undefined)?d.side[m.userData.side]:1, a=g.act*sideK;
       m.userData.mat0.color.copy(EX_RELAX).lerp(EX_CONTRACT,Math.min(1,a*1.1)); if(m.userData.dim) m.userData.dim.color.copy(m.userData.mat0.color);
-      if(m.morphTargetInfluences) m.morphTargetInfluences[0]=(gR+(g.girth-gR)*Math.min(1,sideK))-1; }); });
+      if(m.morphTargetInfluences) m.morphTargetInfluences[0]=gVis(gR+(g.girth-gR)*Math.min(1,sideK)); }); });
   const now=performance.now(); if(now-E.lastUI>90){ exUpdatePanel(); E.lastUI=now; }
 }
 function startEx(id){
