@@ -2689,7 +2689,6 @@ function elRefreshUI(){
   document.getElementById("realElbow").setAttribute("aria-pressed",on+"");
   document.getElementById("jointPanel").classList.toggle("on",on);
   document.getElementById("elbowcard").hidden=!on;
-  const sb=document.getElementById("elbowEntry"); if(sb) sb.setAttribute("aria-pressed",on+"");
   document.getElementById("jointPlay").textContent=realElbow.playing?"Ⅱ 일시정지":"▶ 자동 움직임";
   document.getElementById("jointPlay").setAttribute("aria-pressed",realElbow.playing+"");
 }
@@ -3050,7 +3049,6 @@ function sqRefreshUI(){
   document.getElementById("realSquat").setAttribute("aria-pressed",on+"");
   document.getElementById("squatPanel").classList.toggle("on",on);
   document.getElementById("squatcard").hidden=!on;
-  const sb=document.getElementById("squatEntry"); if(sb) sb.setAttribute("aria-pressed",on+"");
   document.getElementById("sqPlay").textContent=squat.playing?"Ⅱ 일시정지":"▶ 자동 움직임";
   document.getElementById("sqPlay").setAttribute("aria-pressed",squat.playing+"");
   if(on) document.getElementById("realisticNote").textContent="앉았다 일어서기 시뮬레이터 · 실제 하지 GLB";
@@ -3447,7 +3445,6 @@ function bdRefreshUI(){
   document.getElementById("realBend").setAttribute("aria-pressed",on+"");
   document.getElementById("bendPanel").classList.toggle("on",on);
   document.getElementById("bendcard").hidden=!on;
-  const sb=document.getElementById("bendEntry"); if(sb) sb.setAttribute("aria-pressed",on+"");
   document.getElementById("bdPlay").textContent=bend.playing?"Ⅱ 일시정지":"▶ 자동 움직임";
   document.getElementById("bdPlay").setAttribute("aria-pressed",bend.playing+"");
   const note=document.getElementById("realisticNote");
@@ -3832,7 +3829,6 @@ function puRefreshUI(){
   document.getElementById("realPull").setAttribute("aria-pressed",on+"");
   document.getElementById("pullPanel").classList.toggle("on",on);
   document.getElementById("pullcard").hidden=!on;
-  const sb=document.getElementById("pullEntry"); if(sb) sb.setAttribute("aria-pressed",on+"");
   document.getElementById("puPlay").textContent=pull.playing?"Ⅱ 일시정지":"▶ 자동 움직임";
   document.getElementById("puPlay").setAttribute("aria-pressed",pull.playing+"");
   const note=document.getElementById("realisticNote");
@@ -5194,21 +5190,9 @@ function buildTabs(){
     dm.parentElement.hidden=!GLB_OK;
     dm.innerHTML=DETAIL_MODELS.map(s=>
       '<button class="sysrow" data-sys="'+s.id+'" style="--sc:var('+s.v+')" aria-pressed="'+(s.id===sysId)+'">'
-      +'<span class="sysicon">'+s.icon+'</span><span class="systxt"><b>'+nm(s)+'</b><i translate="no">'+(LANG==="en"?s.ko:s.en.toUpperCase())+"</i></span></button>").join("")
-      +'<button class="sysrow" id="elbowEntry" style="--sc:var(--c-muscular)" aria-pressed="'+realElbow.on+'">'
-      +'<span class="sysicon">🦾</span><span class="systxt"><b>팔꿈치 근육 시뮬레이터</b><i>ELBOW FLEXION · EXTENSION</i></span></button>'
-      +'<button class="sysrow" id="squatEntry" style="--sc:var(--c-muscular)" aria-pressed="'+squat.on+'">'
-      +'<span class="sysicon">🪑</span><span class="systxt"><b>앉았다 일어서기 시뮬레이터</b><i>SIT-TO-STAND</i></span></button>'
-      +'<button class="sysrow" id="bendEntry" style="--sc:var(--c-muscular)" aria-pressed="'+bend.on+'">'
-      +'<span class="sysicon">🙇</span><span class="systxt"><b>허리 숙이고 펴기 시뮬레이터</b><i>TRUNK FLEXION · EXTENSION</i></span></button>'
-      +'<button class="sysrow" id="pullEntry" style="--sc:var(--c-muscular)" aria-pressed="'+pull.on+'">'
-      +'<span class="sysicon">🧗</span><span class="systxt"><b>턱걸이 시뮬레이터</b><i>CHIN-UP</i></span></button>';
+      +'<span class="sysicon">'+s.icon+'</span><span class="systxt"><b>'+nm(s)+'</b><i translate="no">'+(LANG==="en"?s.ko:s.en.toUpperCase())+"</i></span></button>").join("");
   }
   document.querySelectorAll("#systabs button,#thumbstrip button,#detailmodels button[data-sys]").forEach(b=>b.onclick=()=>chooseSystem(b.dataset.sys));
-  const eb=document.getElementById("elbowEntry"); if(eb) eb.onclick=startRealElbow;
-  const qb=document.getElementById("squatEntry"); if(qb) qb.onclick=startSquat;
-  const bb=document.getElementById("bendEntry"); if(bb) bb.onclick=startBend;
-  const pb=document.getElementById("pullEntry"); if(pb) pb.onclick=startPull;
 }
 let searchQ="";
 function buildList(){
