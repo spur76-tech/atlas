@@ -4025,6 +4025,7 @@ const EX_BASIC=[{id:"b-elbow",ko:"팔꿈치 굽히고 펴기",en:"Elbow flexion"
   {id:"b-bend",ko:"허리 숙이고 펴기",en:"Trunk flexion",basic:"bend"},{id:"b-pull",ko:"턱걸이 (친업)",en:"Chin-up",basic:"pull"}];
 const EX_SUP={P:-90}, BENCH=[{t:"box",s:[0.32,0.45,1.25],c:[0,0.225,-0.08],rel:"backMid",mat:"pad"}];
 const EX_DEFS=[
+ /* m = 근육 역할(ag 주동근 · syn 협력근 · stab 안정근 · ant 길항근). 2026-12 근전도(EMG) 문헌과 대조해 정리 — 근거는 프로젝트지도.md "운동별 근육 역할 근거" */
  /* ---------- 가슴 ---------- */
  {id:"bench",cat:"chest",gw:0.8,ko:"벤치프레스",en:"Bench Press",cd:1,t0:"바가 가슴에",t1:"팔을 편 자세",ct:"밀어 올리기",et:"천천히 내리기",
   desc:"벤치에 누워 바벨을 가슴까지 내렸다가 밀어 올립니다. 가슴 전체·어깨 앞·상완삼두근 (위팔세갈래근)을 함께 쓰는 대표적인 복합 운동입니다.",
@@ -4040,70 +4041,70 @@ const EX_DEFS=[
   desc:"평행봉을 짚고 몸을 내렸다가 밀어 올립니다. 몸을 앞으로 기울이면 아랫가슴, 세우면 상완삼두근 (위팔세갈래근)을 더 씁니다.",
   keys:[{t:0,P:12,B:{sh:[85,0,0],shW:0,elb:5,hip:[25,0],kn:75,an:-25,wr:[-12,0]}},{t:1,P:25,B:{sh:[98,0,0],shW:-62,elb:95,hip:[30,0],kn:80,an:-25,wr:[-12,0]}}],
   anchor:{pt:"hands",fy:1.2},props:[{t:"dipbars"}],pr:90,cam:{at:"chest",th:-1.0,ph:1.42,r:30},
-  m:{ag:["pecL","tri","deltA"],syn:["pecMin","rhombMaj","rhombMin"],stab:["lat","trapL","subscap","rectAb"],ant:["bic","deltP"]},tiles:[EXT.elb,EXT.sh,EXT.tr]},
+  m:{ag:["pecL","tri"],syn:["deltA","pecMin"],stab:["serr","trapL","rhombMaj","rhombMin","lat","subscap","rectAb"],ant:["bic","deltP"]},tiles:[EXT.elb,EXT.sh,EXT.tr]},
  {id:"fly",cat:"chest",ko:"덤벨 플라이 / 펙덱 플라이",en:"Dumbbell Fly",cd:1,t0:"팔을 벌린 자세",t1:"가슴 위에서 모은 자세",ct:"팔 모으기",et:"천천히 벌리기",
   desc:"팔꿈치를 살짝 굽힌 채 큰 원을 그리며 팔을 가슴 위로 모읍니다(수평 모음). 팔꿈치 각도는 거의 그대로이고 어깨만 움직이는 고립 운동입니다.",
   keys:[{t:0,P:-90,B:{sh:[5,88,0],elb:25,hip:[-15,0],kn:85,pr:15}},{t:1,P:-90,B:{sh:[86,92,0],elb:25,hip:[-15,0],kn:85,pr:90}}],
   anchor:{pt:"backT",fy:0.47},props:BENCH.concat([{t:"dumbbell"}]),cam:{at:"chest",th:-0.6,ph:0.95,r:28},
-  m:{ag:["pecL","pecU"],syn:["deltA","bic"],stab:["serr","infra","teresMin"],ant:["deltP","trapM","rhombMaj","rhombMin"]},tiles:[EXT.pl,EXT.sh,EXT.elb]},
+  m:{ag:["pecL","pecU"],syn:["deltA","bic"],stab:["brach","tri","serr","infra","teresMin"],ant:["deltP","trapM","rhombMaj","rhombMin"]},tiles:[EXT.pl,EXT.sh,EXT.elb]},
  {id:"pushup",cat:"chest",ko:"푸시업",en:"Push-up",cd:-1,t0:"팔을 편 자세",t1:"가슴이 바닥 가까이",ct:"밀어 올리기",et:"천천히 내려가기",
   desc:"손과 발끝으로 몸을 일직선으로 받친 채 팔을 굽혔다 폅니다. 가슴·어깨 앞·상완삼두근 (위팔세갈래근)과 함께 배·엉덩이 근육이 몸통을 곧게 버팁니다.",
   keys:[{t:0,P:68,B:{sh:[72,0,0],shW:0,elb:3,an:0}},{t:1,P:82,B:{sh:[55,0,0],shW:-80,elb:95,an:0}}],
   anchor:{pt:"palms",fy:0.002},solve:{pt:"toes",fy:0.01,rng:[-40,40]},hand:{pr:176,c:0.05,flat:true},cam:{at:"chest",th:-1.45,ph:1.35,r:27},
-  m:{ag:["pecL","tri","deltA"],syn:["pecU","serr"],stab:["rectAb","glMax","quad","subscap"],ant:["deltP","bic"]},tiles:[EXT.elb,EXT.sh,EXT.tr]},
+  m:{ag:["pecL","tri","deltA"],syn:["pecU","serr"],stab:["rectAb","obl","glMax","quad","subscap"],ant:["deltP","bic"]},tiles:[EXT.elb,EXT.sh,EXT.tr]},
  /* ---------- 등 ---------- */
  {id:"deadlift",cat:"back",ko:"데드리프트",en:"Deadlift",cd:1,t0:"바가 바닥 가까이",t1:"선 자세",ct:"들어 올리기",et:"천천히 내리기",
-  desc:"허리를 곧게 편 채 엉덩관절과 무릎을 펴며 바닥의 바벨을 들어 올립니다. 대둔근 (큰볼기근)·슬굴곡근 (넙다리뒤근육)·척추기립근 (척추세움근)이 주로 일하는 전신 운동입니다.",
+  desc:"허리를 곧게 편 채 엉덩관절과 무릎을 펴며 바닥의 바벨을 들어 올립니다. 척추기립근 (척추세움근)·대퇴사두근 (넙다리네갈래근)·대둔근 (큰볼기근)·슬굴곡근 (넙다리뒤근육)이 함께 주로 일하는 전신 운동입니다.",
   keys:[{t:0,P:62,Lu:8,B:{leg:[58,-22],sh:[90,0,0],shW:0,elb:0}},{t:1,P:0,B:{leg:[0,0],sh:[90,0,0],shW:0,elb:0}}],
   anchor:{pt:"feet"},props:[{t:"barbell",r:0.22}],cam:{at:"pelvis",th:-1.15,ph:1.45,r:30},
-  m:{ag:["glMax","ham","iliocost","longis","spinalis"],syn:["quad","add","trapU"],stab:["lat","rhombMaj","rhombMin","levator","rectAb","fflex"],ant:["ilio","tibA"]},tiles:[EXT.hip,EXT.kn,EXT.tr]},
+  m:{ag:["iliocost","longis","spinalis","quad","glMax","ham"],syn:["add"],stab:["trapU","trapM","lat","rhombMaj","rhombMin","levator","rectAb","obl","fflex","gastro","soleus"],ant:["ilio","tibA"]},tiles:[EXT.hip,EXT.kn,EXT.tr]},
  {id:"pulldown",cat:"back",gw:0.8,palm:[0,0,1],fvert:1,path:[M=>exPt("hands",M),M=>exPt("chest",M).add(new T.Vector3(0,0.05,0.08))],ko:"풀업 / 렛풀다운",en:"Lat Pulldown",cd:1,t0:"팔을 뻗은 자세",t1:"바를 가슴 앞까지",ct:"끌어내리기",et:"천천히 올리기",
   desc:"앉아서 머리 위의 바를 넓게 잡고 가슴 앞까지 끌어내립니다. 풀업과 같은 수직 끌어당기기 동작으로 광배근 (넓은등근)을 넓게 발달시킵니다. (매달려 하는 풀업은 '기본 동작 › 턱걸이'에서 볼 수 있습니다.)",
   keys:[{t:0,P:-8,B:{sh:[12,150,40],elb:8,leg:[90,0]}},{t:1,P:-12,B:{sh:[30,60,10],elb:110,leg:[90,0]}}],
   anchor:{pt:"seat",fy:0.47},props:[{t:"box",s:[0.4,0.08,0.4],c:[0,0.43,0.05],rel:"seat",mat:"pad"},{t:"cable",to:[0,2.45,0.05],len:1.1}],
-  cam:{at:"chest",th:-2.55,ph:1.42,r:31},m:{ag:["lat","teres"],syn:["bic","brach","brr","rhombMaj","rhombMin","trapL","deltP"],stab:["rectAb"],ant:["deltA","pecU","tri"]},tiles:[EXT.sh,EXT.elb,EXT.pl]},
+  cam:{at:"chest",th:-2.55,ph:1.42,r:31},m:{ag:["lat"],syn:["teres","bic","brach","brr","infra","rhombMaj","rhombMin","trapM","trapL","deltP","pecL"],stab:["rectAb","obl"],ant:["deltA","deltM","pecU","tri"]},tiles:[EXT.sh,EXT.elb,EXT.pl]},
  {id:"bbrow",cat:"back",gw:0.54,ko:"바벨로우 / 덤벨로우",en:"Bent-over Row",cd:1,t0:"팔을 내린 자세",t1:"바를 배꼽 쪽으로",ct:"당기기",et:"천천히 내리기",
   desc:"상체를 숙인 채 바벨을 배꼽 쪽으로 당깁니다. 어깨뼈를 모으며 등 가운데(능형근[마름근]·승모근[등세모근])와 광배근 (넓은등근)이 두께를 만듭니다.",
   keys:[{t:0,P:52,Lu:5,B:{leg:[25,-15],sh:[90,0,0],shW:0,elb:0,sc:[0,5]}},{t:1,P:52,Lu:5,B:{leg:[25,-15],sh:[80,0,0],shW:-78,elb:98,sc:[0,-14]}}],
   anchor:{pt:"feet"},props:[{t:"barbell",r:0.22}],cam:{at:"chest",th:-1.25,ph:1.42,r:28},
-  m:{ag:["lat","trapM","rhombMaj","rhombMin","deltP"],syn:["teres","bic","brach","brr","infra","teresMin"],stab:["iliocost","longis","spinalis","glMax","ham"],ant:["pecL","deltA","tri"]},tiles:[EXT.elb,EXT.sh,EXT.tr]},
+  m:{ag:["lat","trapM","rhombMaj","rhombMin","deltP"],syn:["teres","trapL","bic","brach","brr","infra","teresMin"],stab:["iliocost","longis","spinalis","glMax","ham","rectAb"],ant:["pecL","pecU","deltA","tri"]},tiles:[EXT.elb,EXT.sh,EXT.tr]},
  {id:"cablerow",cat:"back",ko:"시티드 케이블 로우",en:"Seated Cable Row",cd:1,t0:"팔을 뻗은 자세",t1:"손잡이를 배 쪽으로",ct:"당기기",et:"천천히 보내기",
   desc:"발판에 발을 대고 앉아 케이블 손잡이를 배 쪽으로 당깁니다. 케이블이 계속 장력을 주어 등 가운데와 광배근 (넓은등근) 아래쪽을 꾸준히 자극합니다.",
   keys:[{t:0,P:14,B:{sh:[90,0,0],shW:88,elb:0,sc:[0,12],leg:[78,70],anAdd:70}},{t:1,P:0,B:{sh:[85,0,0],shW:-38,elb:100,sc:[0,-15],leg:[78,70],anAdd:70}}],
   anchor:{pt:"seat",fy:0.33},props:[{t:"box",s:[0.32,0.32,0.5],c:[0,0.16,0.05],rel:"seat",mat:"pad"},{t:"cable",to:[0,0.34,1.15],len:0.32},{t:"box",s:[0.5,0.38,0.035],c:[0,0.152,0.826],rx:20,mat:"dark"}],pr:90,
-  cam:{at:"chest",th:-1.35,ph:1.4,r:28},m:{ag:["lat","rhombMaj","rhombMin","trapM"],syn:["teres","deltP","bic","brach"],stab:["iliocost","longis","spinalis","rectAb"],ant:["pecL","deltA"]},tiles:[EXT.elb,EXT.sh,EXT.tr]},
+  cam:{at:"chest",th:-1.35,ph:1.4,r:28},m:{ag:["lat","rhombMaj","rhombMin","trapM"],syn:["teres","trapL","deltP","bic","brach","brr","infra","teresMin"],stab:["iliocost","longis","spinalis","rectAb"],ant:["pecL","pecU","deltA","tri"]},tiles:[EXT.elb,EXT.sh,EXT.tr]},
  {id:"onerow",cat:"back",ko:"원암 덤벨로우",en:"One-Arm Dumbbell Row",cd:1,side:{R:1,L:0.3},t0:"팔을 내린 자세",t1:"덤벨을 옆구리로",ct:"당기기",et:"천천히 내리기",
   desc:"왼손과 왼무릎을 벤치에 대고 오른팔로 덤벨을 옆구리까지 당깁니다. 한 팔씩 하므로 어깨뼈와 팔의 움직임 범위를 크게 쓸 수 있습니다.",
   keys:[{t:0,P:78,L:{leg:[2,-88],anAdd:-40,sh:[90,0,0],shW:0,elb:0},R:{leg:[12,-4],sh:[90,0,0],shW:0,elb:0,sc:[0,10]}},
         {t:1,P:78,L:{leg:[2,-88],anAdd:-40,sh:[90,0,0],shW:0,elb:0},R:{leg:[12,-4],sh:[85,0,0],shW:-82,elb:95,sc:[0,-16]}}],
   anchor:{pt:"kneeL",fy:0.5},pr:90,hand:{L:{pr:176,c:0.05,flat:true}},props:[{t:"box",s:[0.3,0.45,1.0],c:[0.12,0.225,0.32],rel:"kneeL",mat:"pad"},{t:"dumbbell",side:"R"}],
-  cam:{at:"chest",th:-1.3,ph:1.38,r:28},m:{ag:["lat","rhombMaj","rhombMin","trapM","deltP"],syn:["teres","bic","brach"],stab:["iliocost","longis","spinalis","rectAb"],ant:["pecL","deltA"]},tiles:[EXT.elb,EXT.sh,EXT.tr]},
+  cam:{at:"chest",th:-1.3,ph:1.38,r:28},m:{ag:["lat","rhombMaj","rhombMin","trapM","deltP"],syn:["teres","trapL","bic","brach","brr","infra","teresMin"],stab:["iliocost","longis","spinalis","rectAb","obl"],ant:["pecL","pecU","deltA","tri"]},tiles:[EXT.elb,EXT.sh,EXT.tr]},
  /* ---------- 하체 ---------- */
  {id:"squat",cat:"legs",palm:[0,0,1],ko:"스쿼트",en:"Back Squat",cd:-1,t0:"선 자세",t1:"앉은 자세(바닥)",ct:"일어서기",et:"천천히 앉기",
   desc:"바벨을 등 위쪽에 올리고 엉덩이를 뒤로 빼며 앉았다 일어섭니다. 대퇴사두근 (넙다리네갈래근)·대둔근 (큰볼기근)이 주로 일하고 척추기립근 (척추세움근)·배근육이 몸통을 지탱합니다.",
   keys:[{t:0,P:0,B:{leg:[0,0],sh:[35,40,110],elb:120}},{t:1,P:42,Lu:5,B:{leg:[102,-36],sh:[35,40,110],elb:120}}],
   anchor:{pt:"feet"},props:[{t:"barbell",r:0.22,at:"traps"}],cam:{at:"pelvis",th:-1.15,ph:1.45,r:30},
-  m:{ag:["quad","glMax"],syn:["add","soleus"],stab:["iliocost","longis","spinalis","rectAb","ham"],ant:["ilio","tibA"]},tiles:[EXT.kn,EXT.hip,EXT.an,EXT.tr]},
+  m:{ag:["quad","glMax"],syn:["add","soleus"],stab:["iliocost","longis","spinalis","rectAb","obl","glMed","ham","gastro"],ant:["ilio","tibA"]},tiles:[EXT.kn,EXT.hip,EXT.an,EXT.tr]},
  {id:"legpress",cat:"legs",ko:"레그 프레스",en:"Leg Press",cd:-1,t0:"다리를 편 자세",t1:"무릎을 굽힌 자세",ct:"밀어내기",et:"천천히 굽히기",
   desc:"등을 기대고 앉아 발판을 밀어냅니다. 허리 부담을 줄인 채 대퇴사두근 (넙다리네갈래근)·대둔근 (큰볼기근)에 큰 무게를 줄 수 있습니다.",
   keys:[{t:0,P:-52,B:{hip:[82,0],kn:5,an:0}},{t:1,P:-52,B:{hip:[128,0],kn:98,an:28}}],
   anchor:{pt:"seat",fy:0.5},props:[{t:"box",s:[0.42,0.07,0.45],c:[0,0.46,0.05],rel:"seat",mat:"pad"},{t:"box",s:[0.4,0.06,0.85],c:[0,0.08,-0.12],rel:"backMid",relY:true,rx:52,mat:"pad"},{t:"sled"}],
-  cam:{at:"pelvis",th:-1.45,ph:1.35,r:30,dy:0.25},m:{ag:["quad","glMax"],syn:["add","ham","soleus"],stab:["rectAb"],ant:["ilio","tibA"]},tiles:[EXT.kn,EXT.hip,EXT.an]},
+  cam:{at:"pelvis",th:-1.45,ph:1.35,r:30,dy:0.25},m:{ag:["quad"],syn:["glMax","add","ham","soleus","gastro"],stab:["rectAb"],ant:["ilio","tibA"]},tiles:[EXT.kn,EXT.hip,EXT.an]},
  {id:"lunge",cat:"legs",ko:"런지",en:"Lunge",cd:-1,side:{R:1,L:0.6},t0:"선 자세(다리 앞뒤로)",t1:"뒷무릎이 바닥 가까이",ct:"일어서기",et:"천천히 내려가기",
   desc:"오른발을 앞에 두고 양 무릎을 굽혀 내려갔다 일어섭니다. 앞다리의 대퇴사두근 (넙다리네갈래근)·대둔근 (큰볼기근)이 주로 일하고, 균형을 잡기 위해 중둔근 (중간볼기근)이 함께 작용합니다.",
   keys:[{t:0,P:0,R:{leg:[24,24],sh:[90,4,0]},L:{leg:[-22,-22],anAdd:-15,sh:[90,4,0]}},{t:1,P:6,R:{leg:[86,-12],sh:[90,4,0]},L:{leg:[-12,-98],anAdd:-55,sh:[90,4,0]}}],
   anchor:{pt:"footR",restZ:true},props:[{t:"dumbbell"}],pr:90,cam:{at:"pelvis",th:-1.45,ph:1.45,r:30},
-  m:{ag:["quad","glMax"],syn:["add","ham","soleus","glMed"],stab:["rectAb","iliocost","longis","spinalis"],ant:["ilio"]},tiles:[EXT.kn,EXT.hip,EXT.knL,EXT.tr]},
+  m:{ag:["quad","glMax"],syn:["add","ham","soleus"],stab:["glMed","gastro","rectAb","obl","iliocost","longis","spinalis"],ant:["ilio"]},tiles:[EXT.kn,EXT.hip,EXT.knL,EXT.tr]},
  {id:"legext",cat:"legs",ko:"레그 익스텐션",en:"Leg Extension",cd:1,t0:"무릎을 굽힌 자세",t1:"무릎을 편 자세",ct:"다리 펴기",et:"천천히 굽히기",
   desc:"앉아서 정강이 앞의 패드를 들어 올리며 무릎을 폅니다. 대퇴사두근 (넙다리네갈래근)만 따로 쓰는 고립 운동입니다.",
   keys:[{t:0,P:-6,B:{hip:[88,0],kn:92,an:0,sh:[90,10,0],elb:20}},{t:1,P:-6,B:{hip:[88,0],kn:5,an:0,sh:[90,10,0],elb:20}}],
   anchor:{pt:"seat",fy:0.5},props:[{t:"box",s:[0.42,0.07,0.48],c:[0,0.46,0.08],rel:"seat",mat:"pad"},{t:"box",s:[0.4,0.6,0.07],c:[0,0.0,-0.17],rel:"backMid",relY:true,mat:"pad"},{t:"pad",both:true,dz:0.07}],hand:{pr:85,c:0.8},
-  cam:{at:"pelvis",th:-1.4,ph:1.42,r:26},m:{ag:["quad"],syn:[],stab:["rectAb","glMed"],ant:["ham","gastro"]},tiles:[EXT.kn,EXT.hip]},
+  cam:{at:"pelvis",th:-1.4,ph:1.42,r:26},m:{ag:["quad"],syn:[],stab:["rectAb"],ant:["ham","gastro"]},tiles:[EXT.kn,EXT.hip]},
  {id:"legcurl",cat:"legs",ko:"레그 컬",en:"Lying Leg Curl",cd:1,t0:"다리를 편 자세",t1:"무릎을 굽힌 자세",ct:"다리 굽히기",et:"천천히 펴기",
   desc:"엎드려 발목 뒤의 패드를 엉덩이 쪽으로 당기며 무릎을 굽힙니다. 슬굴곡근 (넙다리뒤근육)을 따로 쓰는 고립 운동입니다.",
   keys:[{t:0,P:90,B:{hip:[0,0],kn:3,an:0,sh:[30,160,0],elb:60}},{t:1,P:90,B:{hip:[0,0],kn:115,an:0,sh:[30,160,0],elb:60}}],
   anchor:{pt:"pub",fy:0.5},props:[{t:"box",s:[0.34,0.45,1.3],c:[0,0.225,0.28],rel:"pub",mat:"pad"},{t:"pad",both:true,dz:-0.06}],hand:{pr:170,c:0.8},
-  cam:{at:"pelvis",th:-1.5,ph:1.25,r:30},m:{ag:["ham"],syn:["gastro"],stab:["glMax","rectAb"],ant:["quad","tibA"]},tiles:[EXT.kn,EXT.hip]},
+  cam:{at:"pelvis",th:-1.5,ph:1.25,r:30},m:{ag:["ham"],syn:["gastro"],stab:["glMax","rectAb","tibA"],ant:["quad"]},tiles:[EXT.kn,EXT.hip]},
  {id:"calf",cat:"legs",ko:"카프 레이즈",en:"Calf Raise",cd:1,t0:"뒤꿈치를 내린 자세",t1:"까치발 자세",ct:"뒤꿈치 들기",et:"천천히 내리기",
   desc:"발판 끝에 발 앞쪽을 올리고 뒤꿈치를 들었다 내립니다. 비복근 (장딴지근)·가자미근이 발목을 발바닥 쪽으로 굽힙니다.",
   keys:[{t:0,P:0,B:{an:15}},{t:1,P:0,B:{an:-38}}],
@@ -4114,65 +4115,65 @@ const EX_DEFS=[
   desc:"선 채로 어깨 앞의 바벨을 머리 위로 밀어 올립니다. 삼각근 (어깨세모근) 앞·가운데 부분과 상완삼두근 (위팔세갈래근)이 주로 일하고, 몸통 근육이 몸을 곧게 지탱합니다.",
   keys:[{t:0,P:0,B:{sh:[50,58,0],elb:125,wr:[-25,0]}},{t:1,P:0,B:{sh:[50,172,0],elb:5,wr:[-8,0]}}],
   anchor:{pt:"feet"},props:[{t:"barbell",r:0.2}],cam:{at:"chest",th:-0.9,ph:1.45,r:31,dy:0.05},
-  m:{ag:["deltA","deltM","tri"],syn:["trapU","serr","pecU"],stab:["rectAb","iliocost","longis","spinalis","glMax"],ant:["lat","bic"]},tiles:[EXT.sh,EXT.elb]},
+  m:{ag:["deltA","deltM","tri"],syn:["supra","trapU","trapL","serr","pecU"],stab:["rectAb","obl","iliocost","longis","spinalis","glMax"],ant:["lat","teres","bic"]},tiles:[EXT.sh,EXT.elb]},
  {id:"latraise",cat:"shoulder",ko:"사이드 라테럴 레이즈",en:"Side Lateral Raise",cd:1,t0:"팔을 내린 자세",t1:"어깨 높이",ct:"들어 올리기",et:"천천히 내리기",
   desc:"팔꿈치를 살짝 굽힌 채 덤벨을 옆으로 어깨 높이까지 들어 올립니다. 삼각근 (어깨세모근) 가운데 부분을 따로 써서 어깨 폭을 넓힙니다.",
   keys:[{t:0,B:{sh:[15,8,0],elb:15}},{t:1,B:{sh:[15,88,0],elb:15}}],anchor:{pt:"feet"},props:[{t:"dumbbell"}],pr:90,cam:{at:"chest",th:-0.3,ph:1.45,r:28},
-  m:{ag:["deltM"],syn:["supra","deltA","trapU"],stab:["rectAb","serr"],ant:["lat","teres","pecL"]},tiles:[EXT.sh,EXT.elb]},
+  m:{ag:["deltM"],syn:["supra","deltA","deltP","trapU","trapL","serr"],stab:["rectAb"],ant:["lat","teres","pecL"]},tiles:[EXT.sh,EXT.elb]},
  {id:"frontraise",cat:"shoulder",ko:"프론트 레이즈",en:"Front Raise",cd:1,t0:"팔을 내린 자세",t1:"어깨 높이",ct:"들어 올리기",et:"천천히 내리기",
   desc:"덤벨을 몸 앞으로 어깨 높이까지 들어 올립니다. 삼각근 (어깨세모근) 앞부분과 대흉근 (큰가슴근) 윗부분을 씁니다.",
   keys:[{t:0,B:{sh:[90,5,0],elb:10}},{t:1,B:{sh:[90,95,0],elb:10}}],anchor:{pt:"feet"},props:[{t:"dumbbell"}],cam:{at:"chest",th:-1.2,ph:1.45,r:28},
-  m:{ag:["deltA"],syn:["pecU","serr"],stab:["trapU","rectAb"],ant:["deltP","lat"]},tiles:[EXT.sh,EXT.elb]},
+  m:{ag:["deltA"],syn:["pecU","deltM","serr","trapU","trapL"],stab:["rectAb","iliocost","longis","spinalis"],ant:["deltP","lat","teres"]},tiles:[EXT.sh,EXT.elb]},
  {id:"facepull",cat:"shoulder",rope:true,ko:"페이스 풀 / 리버스 펙덱 플라이",en:"Face Pull",cd:1,t0:"팔을 앞으로 뻗은 자세",t1:"손이 얼굴 옆",ct:"당기기",et:"천천히 보내기",
   desc:"얼굴 높이의 케이블 로프를 얼굴 쪽으로 당기며 팔꿈치를 벌리고 어깨를 바깥돌림합니다. 삼각근 (어깨세모근) 뒷부분과 등 위쪽을 보완합니다.",
   keys:[{t:0,B:{sh:[90,92,0],elb:8,sc:[0,10]}},{t:1,B:{sh:[-12,92,72],elb:95,sc:[0,-15]}}],anchor:{pt:"feet"},
   props:[{t:"cable",to:[0,1.62,1.0],len:0.3}],pr:90,cam:{at:"chest",th:-2.4,ph:1.4,r:28},
-  m:{ag:["deltP","infra","teresMin","trapM","rhombMaj","rhombMin"],syn:["trapL","teres"],stab:["rectAb"],ant:["pecL","deltA","subscap"]},tiles:[EXT.pl,EXT.sh,EXT.elb]},
+  m:{ag:["deltP","trapM","rhombMaj","rhombMin"],syn:["infra","teresMin","trapL","deltM","bic","brach"],stab:["rectAb","iliocost","longis","spinalis"],ant:["pecL","pecU","deltA","subscap"]},tiles:[EXT.pl,EXT.sh,EXT.elb]},
  /* ---------- 팔 ---------- */
  {id:"curl",cat:"arms",gw:0.5,ko:"바벨 컬 / 덤벨 컬",en:"Biceps Curl",cd:1,t0:"팔을 편 자세",t1:"팔꿈치를 굽힌 자세",ct:"들어 올리기",et:"천천히 내리기",
   desc:"위팔을 몸 옆에 고정한 채 팔꿈치를 굽혀 바벨을 들어 올립니다. 상완이두근 (위팔두갈래근)과 상완근 (위팔근)이 주로 일합니다.",
   keys:[{t:0,B:{sh:[90,5,0],elb:5,wr:[0,0]}},{t:1,B:{sh:[90,14,0],elb:140,wr:[4,0]}}],anchor:{pt:"feet"},props:[{t:"barbell",r:0.12}],pr:0,cam:{at:"chest",th:-1.1,ph:1.45,r:26},
-  m:{ag:["bic","brach"],syn:["brr"],stab:["fflex","deltA","rectAb"],ant:["tri"]},tiles:[EXT.elb,EXT.sh]},
+  m:{ag:["bic","brach"],syn:["brr"],stab:["fflex","deltA","trapU","rectAb"],ant:["tri"]},tiles:[EXT.elb,EXT.sh]},
  {id:"hammer",cat:"arms",ko:"해머 컬",en:"Hammer Curl",cd:1,t0:"팔을 편 자세",t1:"팔꿈치를 굽힌 자세",ct:"들어 올리기",et:"천천히 내리기",
   desc:"손바닥이 서로 마주 보게 덤벨을 잡고 팔꿈치를 굽힙니다. 상완요골근 (위팔노근)과 상완근 (위팔근)을 더 많이 씁니다.",
   keys:[{t:0,B:{sh:[90,5,0],elb:5}},{t:1,B:{sh:[90,12,0],elb:135}}],anchor:{pt:"feet"},props:[{t:"dumbbell"}],pr:90,cam:{at:"chest",th:-1.1,ph:1.45,r:26},
-  m:{ag:["brr","brach"],syn:["bic"],stab:["fflex","rectAb"],ant:["tri"]},tiles:[EXT.elb,EXT.sh]},
+  m:{ag:["brr","brach"],syn:["bic"],stab:["fflex","deltA","trapU","rectAb"],ant:["tri"]},tiles:[EXT.elb,EXT.sh]},
  {id:"pushdown",cat:"arms",gw:0.38,ko:"케이블 트라이셉스 푸시다운",en:"Triceps Pushdown",cd:1,t0:"팔꿈치를 굽힌 자세",t1:"팔을 아래로 편 자세",ct:"눌러 내리기",et:"천천히 올리기",
   desc:"위팔을 몸 옆에 붙인 채 높은 곳의 케이블을 아래로 눌러 팔꿈치를 폅니다. 상완삼두근 (위팔세갈래근)을 따로 씁니다.",
   keys:[{t:0,P:10,B:{leg:[0,0],sh:[90,8,0],elb:100}},{t:1,P:10,B:{leg:[0,0],sh:[90,8,0],elb:5}}],anchor:{pt:"feet"},
   props:[{t:"cable",to:[0,2.05,0.32],len:0.3}],cam:{at:"chest",th:-1.2,ph:1.45,r:27},
-  m:{ag:["tri"],syn:[],stab:["lat","rectAb","fflex"],ant:["bic","brach"]},tiles:[EXT.elb,EXT.sh]},
+  m:{ag:["tri"],syn:[],stab:["lat","teres","deltP","pecL","rectAb","fflex"],ant:["bic","brach"]},tiles:[EXT.elb,EXT.sh]},
  {id:"lyingext",cat:"arms",gw:0.45,ko:"라잉 트라이셉스 익스텐션",en:"Lying Triceps Extension",cd:-1,t0:"팔을 편 자세",t1:"바가 이마 쪽으로",ct:"팔 펴기",et:"천천히 굽히기",
   desc:"벤치에 누워 위팔을 머리 쪽으로 기울인 채 팔꿈치만 굽혔다 폅니다. 어깨를 굽힌 자세라 상완삼두근 장두 (위팔세갈래근 긴갈래)가 더 늘어나 크게 자극됩니다.",
   keys:[{t:0,P:-90,B:{sh:[88,105,0],elb:5,hip:[-15,0],kn:85}},{t:1,P:-90,B:{sh:[88,110,0],elb:122,hip:[-15,0],kn:85}}],
   anchor:{pt:"backT",fy:0.47},props:BENCH.concat([{t:"barbell",r:0.12}]),cam:{at:"chest",th:-1.4,ph:1.2,r:26},
-  m:{ag:["tri"],syn:[],stab:["lat","deltP","pecL"],ant:["bic","brach"]},tiles:[EXT.elb,EXT.sh]},
+  m:{ag:["tri"],syn:[],stab:["lat","teres","deltA","deltP","pecL","fflex"],ant:["bic","brach"]},tiles:[EXT.elb,EXT.sh]},
  {id:"kickback",cat:"arms",ko:"덤벨 킥백",en:"Dumbbell Kickback",cd:1,side:{R:1,L:0.2},t0:"팔꿈치를 굽힌 자세",t1:"팔을 뒤로 편 자세",ct:"뒤로 펴기",et:"천천히 굽히기",
   desc:"왼손으로 벤치를 짚고 상체를 숙인 뒤, 위팔을 몸통과 나란히 고정한 채 팔꿈치를 뒤로 폅니다. 상완삼두근 (위팔세갈래근)이 가장 짧아지는 자세에서 강하게 수축합니다.",
   keys:[{t:0,P:55,B:{leg:[22,-10]},R:{sh:[90,0,0],shW:-88,elb:98},L:{sh:[90,0,0],shW:22,elb:10}},{t:1,P:55,B:{leg:[22,-10]},R:{sh:[90,0,0],shW:-88,elb:5},L:{sh:[90,0,0],shW:22,elb:10}}],
   anchor:{pt:"feet"},props:[{t:"dumbbell",side:"R"},{t:"box",s:[0.35,0.7,0.5],c:[0.276,0.35,0.8],mat:"pad"}],pr:90,hand:{L:{pr:176,c:0.05,flat:true}},cam:{at:"chest",th:-1.4,ph:1.4,r:27},
-  m:{ag:["tri"],syn:["deltP"],stab:["lat","iliocost","longis","spinalis","rectAb"],ant:["bic","brach"]},tiles:[EXT.elb,EXT.sh,EXT.tr]},
+  m:{ag:["tri"],syn:[],stab:["deltP","lat","teres","iliocost","longis","spinalis","rectAb"],ant:["bic","brach"]},tiles:[EXT.elb,EXT.sh,EXT.tr]},
  /* ---------- 복근·코어 ---------- */
  {id:"plank",cat:"core",ko:"플랭크",en:"Plank",cd:1,iso:true,t0:"허리가 처진 자세",t1:"몸이 일직선(버티기)",ct:"자세 잡기",et:"자세 풀기",
-  desc:"팔꿈치와 발끝으로 몸을 일직선으로 버팁니다. 근육 길이가 거의 변하지 않는 등척성 수축으로 복직근 (배곧은근)과 몸통 전체가 버티는 힘을 기릅니다. 0%는 허리가 처진 잘못된 자세입니다.",
+  desc:"팔꿈치와 발끝으로 몸을 일직선으로 버팁니다. 근육 길이가 거의 변하지 않는 등척성 수축으로 복직근 (배곧은근)·외복사근 (배바깥빗근)이 주로 버티는 힘을 냅니다. 0%는 허리가 처진 잘못된 자세입니다.",
   keys:[{t:0,P:84,Lu:-20,B:{sh:[90,0,0],shW:0,elb:90,an:0}},{t:1,P:84,Lu:0,B:{sh:[90,0,0],shW:0,elb:90,an:0}}],
   anchor:{pt:"elbows",fy:0.045},hand:{pr:90,c:0.55},solve:{pt:"toes",fy:0.01,rng:[-30,30]},cam:{at:"pelvis",th:-1.45,ph:1.35,r:28},
-  m:{ag:["rectAb"],syn:["deltA","serr"],stab:["glMax","quad","iliocost","longis","spinalis"],ant:[]},tiles:[EXT.sp,EXT.tr,EXT.elb]},
+  m:{ag:["rectAb","obl"],syn:[],stab:["serr","deltA","ilio","quad","glMax"],ant:["iliocost","longis","spinalis"]},tiles:[EXT.sp,EXT.tr,EXT.elb]},
  {id:"crunch",cat:"core",ko:"크런치",en:"Crunch",cd:1,t0:"누운 자세",t1:"어깨를 든 자세",ct:"말아 올리기",et:"천천히 내려가기",
-  desc:"무릎을 세우고 누워 등 위쪽을 둥글게 말아 어깨를 바닥에서 들어 올립니다. 복직근 (배곧은근) 위쪽을 집중해서 씁니다.",
+  desc:"무릎을 세우고 누워 등 위쪽을 둥글게 말아 어깨를 바닥에서 들어 올립니다. 복직근 (배곧은근)이 주로 일하고 외복사근 (배바깥빗근)이 돕습니다.",
   keys:[{t:0,P:-90,B:{hip:[55,0],kn:95,an:10,sh:[30,150,0],elb:140}},{t:1,P:-90,Lu:12,Th:30,Nk:15,B:{hip:[55,0],kn:95,an:10,sh:[30,150,0],elb:140}}],
   anchor:{pt:"backP",fy:0.03},cam:{at:"pelvis",th:-1.5,ph:1.3,r:26,dy:0.15},
-  m:{ag:["rectAb"],syn:[],stab:["ilio"],ant:["iliocost","longis","spinalis"]},tiles:[EXT.sp,EXT.hip]},
+  m:{ag:["rectAb"],syn:["obl"],stab:[],ant:["iliocost","longis","spinalis"]},tiles:[EXT.sp,EXT.hip]},
  {id:"legraise",cat:"core",ko:"레그 레이즈",en:"Leg Raise",cd:1,t0:"다리를 내린 자세",t1:"다리를 든 자세",ct:"다리 들기",et:"천천히 내리기",
   desc:"바닥에 누워 무릎을 편 채 다리를 들어 올립니다. 장요근 (엉덩허리근)이 다리를 들고, 복직근 (배곧은근)은 골반이 들리지 않게 잡아 아랫배를 자극합니다.",
   keys:[{t:0,P:-90,B:{hip:[2,0],kn:3,an:-20,sh:[90,4,0]}},{t:1,P:-90,B:{hip:[85,0],kn:5,an:-20,sh:[90,4,0]}}],hand:{pr:172,c:0.1},
   anchor:{pt:"backP",fy:0.03},cam:{at:"pelvis",th:-1.5,ph:1.25,r:28},
-  m:{ag:["ilio","rf"],syn:["rectAb","add"],stab:["quad"],ant:["glMax","ham"]},tiles:[EXT.hip,EXT.kn]},
+  m:{ag:["ilio","rf"],syn:["add"],stab:["rectAb","obl","quad"],ant:["glMax","ham"]},tiles:[EXT.hip,EXT.kn]},
  {id:"hangraise",cat:"core",ko:"행잉 레그 레이즈",en:"Hanging Leg Raise",cd:1,t0:"매달린 자세",t1:"다리를 든 자세",ct:"다리 들기",et:"천천히 내리기",
   desc:"철봉에 매달려 다리를 들어 올리고 골반을 말아 올립니다. 장요근 (엉덩허리근)·복직근 (배곧은근)에 강한 자극을 주고, 광배근 (넓은등근)·손아귀가 몸을 붙잡습니다.",
   keys:[{t:0,B:{sh:[18,172,0],elb:5,hip:[2,0],kn:5}},{t:1,Lu:16,B:{sh:[18,172,0],elb:5,hip:[100,0],kn:15}}],
   anchor:{pt:"hands",fy:2.2},props:[{t:"bar"}],cam:{at:"chest",th:-1.3,ph:1.45,r:34,dy:-0.1},
-  m:{ag:["ilio","rectAb","rf"],syn:["add"],stab:["lat","fflex","teres","trapL"],ant:["glMax","ham","iliocost","longis","spinalis"]},tiles:[EXT.hip,EXT.sp,EXT.kn]}
+  m:{ag:["ilio","rectAb","rf"],syn:["obl","add"],stab:["lat","fflex","teres","trapL"],ant:["glMax","ham","iliocost","longis","spinalis"]},tiles:[EXT.hip,EXT.sp,EXT.kn]}
 ];
 
 /* ===================== 웨이트 트레이닝 시뮬레이터 (실제 전신 근육 GLB) =====================
@@ -4227,6 +4228,7 @@ const EX_MUS=[
  {key:"soleus",ko:"가자미근",en:"Soleus",re:/^soleus muscle$/i,o:"shank",i:"foot"},
  {key:"tibA",ko:"전경골근 (앞정강근)",en:"Tibialis anterior",re:/^tibialis anterior muscle$/i,o:"shank",i:"foot"},
  {key:"rectAb",ko:"복직근 (배곧은근)",en:"Rectus abdominis",re:/^rectus abdominis muscle$/i,proc:"rect",o:"pelvis",i:"thorax"},
+ {key:"obl",ko:"외복사근 (배바깥빗근)",en:"External oblique",re:/^external oblique muscle$/i,o:"pelvis",i:"thorax"},
  {key:"iliocost",ko:"장늑근 (엉덩갈비근, 모식)",en:"Erector spinae · iliocostalis",proc:"erector",o:"pelvis",i:"thorax"},
  {key:"longis",ko:"최장근 (가장긴근, 모식)",en:"Erector spinae · longissimus",proc:"erector",o:"pelvis",i:"thorax"},
  {key:"spinalis",ko:"극근 (가시근, 모식)",en:"Erector spinae · spinalis",proc:"erector",o:"lumbar",i:"thorax"}
@@ -4797,7 +4799,9 @@ function exRefreshUI(){
   renderSimPick();
   const on=ex.on;
   document.getElementById("exPanel").classList.toggle("on",on);
-  document.getElementById("excard").hidden=!on;
+  document.getElementById("excard").hidden=!on||ex.quiz;          /* 운동 근육 퀴즈 중에는 역할 표(정답)를 숨긴다 */
+  document.getElementById("exClose").hidden=!!ex.quiz;
+  document.getElementById("exHint").style.display=(ex.quiz&&!exq.done)?"none":"";   /* 설명글에도 쓰는 근육이 나온다 */
   document.getElementById("exPlay").textContent=ex.playing?"Ⅱ 일시정지":"▶ 자동 움직임";
   document.getElementById("exPlay").setAttribute("aria-pressed",ex.playing+"");
   exRenderPick();
@@ -4878,6 +4882,7 @@ function exTick(dt){
     :conc?{ag:.9,syn:.6,stab:.5,ant:.06}:ecc?{ag:.62,syn:.42,stab:.48,ant:.05}
     :(st===(d.cd>0?0:1))?(d.rest0?{ag:.18,syn:.12,stab:.35,ant:.05}:{ag:.45,syn:.28,stab:.42,ant:.05}):{ag:.55,syn:.35,stab:.45,ant:.05};
   /* 시작 자세에서 멈춰 있어도 바벨·몸무게를 버티는 동안은 주동근이 등척성으로 일한다 (rest0: 시작 자세가 정말 쉬는 자세인 운동만) */
+  const hide=E.quiz&&!exq.done;   /* 퀴즈에서 답하기 전: 색·굵기로 정답이 드러나지 않게 모두 이완 모양으로 */
   const tgt={}; ["ag","syn","stab","ant"].forEach(r=>(d.m[r]||[]).forEach(k=>{ tgt[k]=Math.max(tgt[k]||0,lv[r]); }));
   const k=1-Math.exp(-s*5); let changed=Math.abs(E.p-E.drawn)>.0005;
   Object.values(E.groups).forEach(g=>{ if(!g.meshes.length) return; const before=g.act; g.act+=((tgt[g.def.key]||0.04)-g.act)*k; if(Math.abs(g.act-before)>.002) changed=true; });
@@ -4889,17 +4894,17 @@ function exTick(dt){
     contractGirth(g,s,.4,force);
     const gR=Math.min(1.14,Math.max(.88,1/Math.sqrt(g.len||1)))*.86;   /* 힘이 빠진(이완) 굵기 */
     g.meshes.forEach(m=>{ const sideK=(d.side&&d.side[m.userData.side]!==undefined)?d.side[m.userData.side]:1, a=g.act*sideK;
-      m.userData.mat0.color.copy(EX_RELAX).lerp(EX_CONTRACT,Math.min(1,a*1.1)); if(m.userData.dim) m.userData.dim.color.copy(m.userData.mat0.color);
-      if(m.morphTargetInfluences) m.morphTargetInfluences[0]=gVis(gR+(g.girth-gR)*Math.min(1,sideK)); }); });
+      m.userData.mat0.color.copy(EX_RELAX).lerp(EX_CONTRACT,hide?0:Math.min(1,a*1.1)); if(m.userData.exqHi) m.userData.mat0.color.copy(EXQ_HI); if(m.userData.dim) m.userData.dim.color.copy(m.userData.mat0.color);
+      if(m.morphTargetInfluences) m.morphTargetInfluences[0]=gVis(hide?.86:gR+(g.girth-gR)*Math.min(1,sideK)); }); });
   const now=performance.now(); if(now-E.lastUI>90){ exUpdatePanel(); E.lastUI=now; }
 }
 function startEx(id){
   const d=EX_DEFS.find(x=>x.id===id); if(!d) return;
   if(ex.on&&ex.id===id) return;
   if(ex.on) stopEx(true);
-  ex.on=true; ex.failed=false; ex.def=d; ex.id=id; ex.lastId=id; ex.cat=d.cat;
+  ex.on=true; ex.failed=false; ex.def=d; ex.id=id; ex.quiz=exQuizMode(); if(!ex.quiz){ ex.lastId=id; ex.cat=d.cat; }
   ex.playing=!reduce; ex.p=0; ex.target=0; ex.phase=0; ex.prev=0; ex.velS=0; ex.drawn=-1;
-  if(sysId!=="muscular"||(mode!=="learn"&&mode!=="move")){ sysId="muscular"; if(mode!=="move") mode="learn"; sel=null; quiz.q=null; moveState.playing=false; refresh(false); }
+  if(sysId!=="muscular"||(mode!=="learn"&&mode!=="move"&&!ex.quiz)){ sysId="muscular"; if(mode!=="move"&&!ex.quiz) mode="learn"; sel=null; quiz.q=null; moveState.playing=false; refresh(false); }
   exRefreshUI();
   document.getElementById("exHint").textContent="실제 근육 모델을 불러오는 중…";
   const wait=()=>{
@@ -4919,6 +4924,7 @@ function startEx(id){
       const pr=exBuildProps(d,F0.M); ex.propG=pr.G; ex.propsDyn=pr.dyn; ex.root.add(pr.G);
       Object.values(ex.groups).forEach(g=>{ g.act=0; g.len=1; g.girth=1; g.gPrevLen=null; g.gVel=0; });
       exResetL0(); exApply(); exBuildCard(); exUpdatePanel();
+      if(ex.quiz){ exqLoadMsg(""); exqPaint(); }
       document.getElementById("exHint").textContent=d.desc;
       const c=exPt(d.cam&&d.cam.at||"pelvis",exFrame(d,0.5).M).applyMatrix4(ex.root.matrixWorld);
       const cm=d.cam||{};
@@ -4947,10 +4953,11 @@ function exFitView(d){
     return {c:sph.center, r:Math.min(70,sph.radius*0.9/Math.sin(f))};
   }catch(e){ return null; }
 }
-function exFail(msg){ ex.failed=true; ex.playing=false; document.getElementById("exHint").textContent=msg; exRefreshUI(); }
+function exFail(msg){ ex.failed=true; ex.playing=false; document.getElementById("exHint").textContent=msg; if(ex.quiz) exqLoadMsg("3D 운동 모델을 불러오지 못했습니다. 운동 이름을 보고 풀어 보세요."); exRefreshUI(); }
 function stopEx(keep){
   if(!ex.on) return;
   ex.on=false; ex.playing=false;
+  if(ex.quiz){ exqPaint(true); ex.quiz=false; }
   if(ex.ready) exSwap(false);
   if(!keep) exRefreshUI();
 }
@@ -5117,7 +5124,7 @@ let dtab="info";
 function updateDetailVis(){
   const dc=document.querySelector(".detailcard"); if(!dc) return;
   const simOn=(typeof realElbow!=="undefined")&&(realElbow.on||squat.on||bend.on||pull.on||ex.on);
-  dc.style.display=(simOn&&!sel)?"none":"";      /* 시뮬레이터 중에는 근육을 골랐을 때만 설명 카드 표시 */
+  dc.style.display=(simOn&&!sel&&mode!=="quiz")?"none":"";      /* 시뮬레이터 중에는 근육을 골랐을 때만 설명 카드 표시 */
 }
 function renderDetail(){
   updateDetailVis();
@@ -5176,6 +5183,7 @@ function updateTip(){
 /* ===================== UI ===================== */
 function chooseSystem(id){
   if(id===sysId) return;
+  quiz.kind="name";   /* 운동 근육 퀴즈는 근육계통 전용: 다른 계통을 고르면 이름 맞히기로 */
   sysId=id; sel=null; quiz.q=null; refresh(true);
 }
 function buildTabs(){
@@ -5229,7 +5237,7 @@ function refresh(refocus){
   if(squat.on&&(sysId!=="d-lower"||(mode!=="learn"&&mode!=="move"))) stopSquat();
   if(bend.on&&(sysId!=="d-lower"||(mode!=="learn"&&mode!=="move"))) stopBend();
   if(pull.on&&(sysId!=="d-upper"||(mode!=="learn"&&mode!=="move"))) stopPull();
-  if(ex.on&&(sysId!=="muscular"||(mode!=="learn"&&mode!=="move"))) stopEx();
+  if(ex.on&&(sysId!=="muscular"||(mode!=="learn"&&mode!=="move"&&!exQuizMode())||!!ex.quiz!==exQuizMode())) stopEx();
   const d=sysDef(), isMove=(mode==="move");
   [document.querySelector(".sidebar"),document.querySelector(".rightpanel"),wrapEl].forEach(e=>
     e&&e.style.setProperty("--sc",isMove?"var(--c-muscular)":"var("+d.v+")"));
@@ -5323,15 +5331,15 @@ const TODAY=[
   };
 })();
 /* 퀴즈 */
-let quiz={q:null,opts:[],done:false,right:0,total:0,streak:0,hist:[]}
-;
+let quiz={q:null,opts:[],done:false,right:0,total:0,streak:0,hist:[],kind:"name"};
 function renderQuiz(){
+  if(quiz.kind==="ex"){ exqRender(); return; }
   document.getElementById("listcard").hidden=true;
   document.getElementById("detailtitle").textContent="이름 맞히기";
   let pool=partList().filter(id=>S[id]);
   const koPool=pool.filter(id=>!S[id].real||S[id].hasKo); if(koPool.length>=4) pool=koPool;
   const box=document.getElementById("detail");
-  if(pool.length<4){box.innerHTML='<p class="empty">이 계통은 문항이 부족합니다. 다른 계통을 선택하세요.</p>';return;}
+  if(pool.length<4){box.innerHTML='<div class="quiz">'+quizKindHtml()+'<p class="empty">이 계통은 문항이 부족합니다. 다른 계통을 선택하세요.</p></div>';quizKindBind();return;}
   if(!quiz.q||pool.indexOf(quiz.q)<0){
     quiz.q=pool[Math.floor(Math.random()*pool.length)];
     /* 오답 보기는 정답과 같은 종류(근육·신경·동맥 등)에서 우선 뽑아 쉽게 지워지지 않게 함 */
@@ -5344,37 +5352,112 @@ function renderQuiz(){
     sel=quiz.q; applySel();
     const f=focusOf(sel,true); if(f) flyTo(f.c,f.r*1.15);
   }
-  if(quiz.hist.length>=10&&!quiz.done) quiz.hist=[];   /* 10문제가 한 라운드 */
-  const comboTxt=()=>quiz.streak>=2?"연속 정답 "+quiz.streak:"콤보 도전";
-  const dots=()=>Array.from({length:10},(_,i)=>{ const h=quiz.hist[i]; return '<i class="'+(h===true?"ok":h===false?"no":(i===quiz.hist.length&&!quiz.done?"cur":""))+'"></i>'; }).join("");
-  box.innerHTML='<div class="quiz"><div class="qtop"><span class="qround">문제 '+Math.min(10,quiz.hist.length+(quiz.done?0:1))+' / 10</span><span class="qcombo" id="qcombo">'+comboTxt()+'</span></div>'
-    +'<div class="qdots" id="qdots">'+dots()+'</div><p class="q">밝게 빛나는 이 구조의 이름은?</p><div class="choices">'
-    +quiz.opts.map((id,i)=>'<button data-a="'+id+'"><span class="qk">'+"ABCD"[i]+'</span><span>'+nm(S[id])+"</span></button>").join("")
-    +'</div><p class="fb" id="fb"></p><div class="score"><span>맞힘 '+quiz.right+" / 푼 문제 "+quiz.total
+  quizCard(quiz,{q:"밝게 빛나는 이 구조의 이름은?",opts:quiz.opts.map(id=>({id:id,name:nm(S[id])})),ans:quiz.q,ansName:nm(S[quiz.q]),
+    explain:()=>S[quiz.q].d,all:"10문제 모두 정답! 이 계통 마스터 🏅",next:()=>{quiz.q=null;renderQuiz();}});
+}
+/* 퀴즈 종류 전환 단추 */
+function quizKindHtml(){ return '<div class="dtabs qkind" role="group" aria-label="퀴즈 종류">'
+  +[["name","이름 맞히기"],["ex","운동 근육"]].map(([k,t])=>'<button data-kind="'+k+'" aria-pressed="'+(quiz.kind===k)+'">'+t+"</button>").join("")+"</div>"; }
+function quizKindBind(){ document.querySelectorAll("#detail .qkind button").forEach(b=>b.onclick=()=>{
+  if(quiz.kind===b.dataset.kind) return;
+  quiz.kind=b.dataset.kind; quiz.q=null; exq.q=null; sel=null; refresh(quiz.kind==="name"); }); }
+/* 4지선다 카드 (두 퀴즈 공용). st=점수·진행 상태, o=문제 내용 */
+function quizCard(st,o){
+  const box=document.getElementById("detail");
+  if(st.hist.length>=10&&!st.done) st.hist=[];   /* 10문제가 한 라운드 */
+  const comboTxt=()=>st.streak>=2?"연속 정답 "+st.streak:"콤보 도전";
+  const dots=()=>Array.from({length:10},(_,i)=>{ const h=st.hist[i]; return '<i class="'+(h===true?"ok":h===false?"no":(i===st.hist.length&&!st.done?"cur":""))+'"></i>'; }).join("");
+  box.innerHTML='<div class="quiz">'+quizKindHtml()+'<div class="qtop"><span class="qround">문제 '+Math.min(10,st.hist.length+(st.done?0:1))+' / 10</span><span class="qcombo" id="qcombo">'+comboTxt()+'</span></div>'
+    +'<div class="qdots" id="qdots">'+dots()+'</div>'+(o.top||"")+'<p class="q">'+o.q+'</p><div class="choices">'
+    +o.opts.map((x,i)=>'<button data-a="'+x.id+'"><span class="qk">'+"ABCD"[i]+'</span><span>'+x.name+"</span></button>").join("")
+    +'</div><p class="fb" id="fb"></p><div class="score"><span>맞힘 '+st.right+" / 푼 문제 "+st.total
     +'</span><button id="nextq">다음 문제</button></div></div>';
-  box.querySelectorAll(".choices button").forEach(b=>b.onclick=()=>{
-    if(quiz.done) return;
-    quiz.done=true; quiz.total++;
-    const ok=b.dataset.a===quiz.q; if(ok) quiz.right++;
-    quiz.streak=ok?quiz.streak+1:0; quiz.hist.push(ok);
+  const show=()=>{
+    const ok=st.pick===o.ans, fb=document.getElementById("fb"), nOk=st.hist.filter(Boolean).length;
     document.getElementById("qcombo").textContent=comboTxt(); document.getElementById("qdots").innerHTML=dots();
     box.querySelectorAll(".choices button").forEach(x=>{
-      if(x.dataset.a===quiz.q)x.classList.add("ok"); else if(x===b)x.classList.add("no");});
-    const fb=document.getElementById("fb"), nOk=quiz.hist.filter(Boolean).length;
+      if(x.dataset.a===o.ans)x.classList.add("ok"); else if(x.dataset.a===st.pick)x.classList.add("no");});
     fb.className="fb "+(ok?"ok":"no");
-    fb.innerHTML='<b class="fbt">'+(ok?(quiz.streak>=2?"정답이에요! 연속 "+quiz.streak+"문제째":"정답이에요!"):"아쉬워요, 정답은 "+nm(S[quiz.q]))+"</b>"+S[quiz.q].d
-      +(quiz.hist.length>=10?'<br><b class="fbt" style="margin-top:8px">'+(nOk===10?"10문제 모두 정답! 이 계통 마스터 🏅":"이번 라운드 10문제 중 "+nOk+"개 정답")+"</b>":"");
-    box.querySelector(".score span").textContent="맞힘 "+quiz.right+" / 푼 문제 "+quiz.total;
+    fb.innerHTML='<b class="fbt">'+(ok?(st.streak>=2?"정답이에요! 연속 "+st.streak+"문제째":"정답이에요!"):"아쉬워요, 정답은 "+o.ansName)+"</b>"+o.explain(st.pick)
+      +(st.hist.length>=10?'<br><b class="fbt" style="margin-top:8px">'+(nOk===10?o.all:"이번 라운드 10문제 중 "+nOk+"개 정답")+"</b>":"");
+    box.querySelector(".score span").textContent="맞힘 "+st.right+" / 푼 문제 "+st.total;
+  };
+  box.querySelectorAll(".choices button").forEach(b=>b.onclick=()=>{
+    if(st.done) return;
+    st.done=true; st.total++; st.pick=b.dataset.a;
+    const ok=st.pick===o.ans; if(ok) st.right++;
+    st.streak=ok?st.streak+1:0; st.hist.push(ok);
+    show(); if(o.after) o.after();
   });
-  document.getElementById("nextq").onclick=()=>{quiz.q=null;renderQuiz();};
+  if(st.done) show();   /* 언어를 바꿔 다시 그릴 때 채점 결과 유지 */
+  quizKindBind();
+  document.getElementById("nextq").onclick=o.next;
+}
+/* ---------- 운동 근육 퀴즈: 3D로 운동을 보여 주고 주동근을 묻는다 (문제는 EX_DEFS의 역할 표 m에서 자동으로 만든다) ---------- */
+const EXQ_HI=new T.Color("#ff8a00").convertSRGBToLinear();
+let exq={q:null,ans:null,opts:[],done:false,pick:null,right:0,total:0,streak:0,hist:[],bag:[]};
+const exQuizMode=()=>mode==="quiz"&&quiz.kind==="ex";
+/* 여러 갈래를 한 근육으로 묶어 묻는다 */
+const EXQ_UNIT={pec:{keys:["pecU","pecL"],ko:"대흉근 (큰가슴근)",en:"Pectoralis major"},
+  rhomb:{keys:["rhombMaj","rhombMin"],ko:"능형근 (마름근)",en:"Rhomboids"},
+  erector:{keys:["iliocost","longis","spinalis"],ko:"척추기립근 (척추세움근)",en:"Erector spinae"}};
+const exqUnit=k=>Object.keys(EXQ_UNIT).find(u=>EXQ_UNIT[u].keys.indexOf(k)>=0)||k;
+const exqDef=u=>EXQ_UNIT[u]||EX_MUS.find(g=>g.key===u);
+/* 같은 무리(예: 삼각근 앞·뒤)는 정답과 헷갈리므로 함께 보기로 내지 않는다 */
+const exqFam=u=>/^pec/.test(u)?"pec":/^delt/.test(u)?"delt":/^trap/.test(u)?"trap":/^(quad|rf)$/.test(u)?"quad":/^(gastro|soleus)$/.test(u)?"calf":/^(bic|brach|brr)$/.test(u)?"flex":/^(supra|infra|teresMin|subscap)$/.test(u)?"cuff":/^(rectAb|obl)$/.test(u)?"abs":u;
+/* 오답 후보: 잘 알려진 큰 근육만 */
+const EXQ_WRONG=["pec","deltM","lat","trapM","bic","tri","quad","ham","glMax","gastro","tibA","rectAb","erector"];
+const exqRole=(d,r)=>[...new Set((d.m[r]||[]).map(exqUnit))];
+const exqShuffle=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+function exqOptions(d,ans){
+  /* 주동근·협력근·안정근과 그 무리는 오답에서 뺀다 → 길항근 먼저, 모자라면 이 운동과 관계없는 근육 */
+  const used=new Set(["ag","syn","stab"].flatMap(r=>exqRole(d,r)).map(exqFam)), out=[];
+  const add=(list,max)=>exqShuffle(list.slice()).forEach(u=>{ const f=exqFam(u); if(out.length<max&&!used.has(f)){ used.add(f); out.push(u); } });
+  add(exqRole(d,"ant"),2); add(EXQ_WRONG,3);
+  return exqShuffle([ans].concat(out));
+}
+function exqNext(){
+  if(!exq.bag.length) exq.bag=exqShuffle(EX_DEFS.map(d=>d.id));   /* 29종을 다 돌 때까지 같은 운동은 다시 내지 않는다 */
+  const id=exq.bag.pop(), d=EX_DEFS.find(x=>x.id===id), ag=exqRole(d,"ag").filter(u=>u!=="rf");   /* 대퇴직근은 따로 칠할 형상이 없어 정답으로는 묻지 않는다(해설에는 표시) */
+  exq.q=d.id; exq.ans=ag[Math.floor(Math.random()*ag.length)]; exq.opts=exqOptions(d,exq.ans); exq.done=false; exq.pick=null;
+}
+function exqLoadMsg(t){ const e=document.getElementById("exqLoad"); if(e){ e.textContent=t; e.hidden=!t; } }
+/* 답한 뒤 정답 근육만 노랗게, 나머지 근육은 흐리게. clear=true면 원래대로 */
+function exqPaint(clear){
+  if(!ex.ready) return;
+  const d=ex.def, on=!clear&&exq.done&&exq.q===ex.id, hi=new Set();
+  if(on) (d.m.ag||[]).filter(k=>exqUnit(k)===exq.ans).forEach(k=>ex.groups[k].meshes.forEach(m=>{ if(!(d.side&&d.side[m.userData.side]<.5)) hi.add(m); }));
+  ex.skinned.forEach(m=>{ const h=hi.has(m), mt=m.userData.mat0; if(!mt) return;
+    /* 운동 정의에 없는 근육은 원래 색이 더 붉어 "쓰는 근육"으로 오해되므로 퀴즈 동안 같은 색으로 맞춘다 */
+    if(!m.userData.exqCol) m.userData.exqCol=mt.color.clone();
+    mt.color.copy(clear?m.userData.exqCol:EX_RELAX); if(m.userData.dim) m.userData.dim.color.copy(mt.color);
+    m.userData.exqHi=h; m.material=(on&&!h&&m.userData.dim)?m.userData.dim:mt;
+    if(mt.emissive){ if(h) mt.emissive.set("#ff6a00").multiplyScalar(.2); else mt.emissive.setScalar(0); } });
+}
+function exqRender(){
+  document.getElementById("listcard").hidden=true;
+  document.getElementById("detailtitle").textContent="운동 근육 맞히기";
+  document.getElementById("detailIcon").textContent="💪";
+  document.getElementById("detailEn").textContent="";
+  if(!exq.q){ exqNext(); sel=null; applySel(); }
+  const d=EX_DEFS.find(x=>x.id===exq.q), N=u=>nm(exqDef(u)).replace(/, 모식\)/,")");
+  quizCard(exq,{top:'<p class="exq-name">'+nm(d)+"</p>",q:"이 운동의 주동근은?",opts:exq.opts.map(u=>({id:u,name:N(u)})),ans:exq.ans,ansName:N(exq.ans),
+    all:"10문제 모두 정답! 운동 근육 마스터 🏅",
+    explain:pk=>{ const seen=new Set(), role=exqRole(d,"ant").indexOf(pk)>=0?"길항근 (반대로 작용하는 근육)":"이 운동의 주동근이 아니에요";
+      return (pk!==exq.ans?'<span class="exq-l"><b>'+N(pk)+"</b> → <span>"+role+"</span></span>":"")
+        +[["ag","주동근"],["syn","협력근"],["ant","길항근"]].map(([r,t])=>{ const l=exqRole(d,r).filter(u=>!seen.has(u)); l.forEach(u=>seen.add(u)); return l.length?'<span class="exq-l"><b>'+t+"</b> <span>"+l.map(N).join(" · ")+"</span></span>":""; }).join(""); },
+    after:()=>{ exqPaint(); exRefreshUI(); }, next:()=>{ exq.q=null; exqRender(); }});
+  document.querySelector("#detail .choices").insertAdjacentHTML("beforebegin",'<p class="exq-tip">주동근: 동작을 일으키는 데 가장 큰 힘을 내는 근육</p><p class="exq-tip" id="exqLoad" hidden></p>');
+  if(!ex.ready) exqLoadMsg("3D 운동 모델을 준비하는 중… (처음 한 번만, 몇 초 걸립니다)");
+  startEx(d.id);
 }
 document.getElementById("modeLearn").onclick=()=>{if(mode==="learn")return;
   mode="learn"; document.getElementById("listcard").hidden=false; quiz.q=null; sel=null; moveState.playing=false; refresh(true);};
 document.getElementById("modeQuiz").onclick=()=>{if(mode==="quiz")return;
-  mode="quiz"; sel=null; moveState.playing=false; refresh(false);};
+  mode="quiz"; sel=null; exq.q=null; moveState.playing=false; refresh(false);};
 document.getElementById("modeMove").onclick=()=>{if(mode==="move")return;
   mode="move"; sel=null; quiz.q=null; moveState.playing=false;
-  if(realElbow.on||squat.on||bend.on||pull.on||ex.on){ refresh(false); return; }   /* 이미 켜진 시뮬레이터는 그대로 */
+  if(realElbow.on||squat.on||bend.on||pull.on||(ex.on&&!ex.quiz)){ refresh(false); return; }   /* 이미 켜진 시뮬레이터는 그대로 */
   refresh(false); startEx(ex.lastId);
 };
 /* 퀴즈·동작 탭을 눌렀을 때 3D 화면이 화면 밖에 있으면 그쪽으로 이동 */
