@@ -1047,11 +1047,11 @@ function buildMuscular(sex){
   /* 기준 높이: 두덩뼈능선 · 배꼽(L3~L4) · 칼돌기 끝 */
   const yPb=cr+0.6, yUm=cr+(isM?22:20), yXp=B.ribTop-13.8*k, hR=yXp-yPb;
   /* 배곧은근 — 두덩뼈에서 칼돌기·5~7번째 갈비연골까지, 위로 갈수록 넓어지고 나눔힘줄 3개로 칸이 나뉜다 */
-  const laW=y=>(y>=yUm?lp(0.85,0.65,ss(yUm,yXp,y)):lp(0.16,0.85,Math.pow(cl((y-yPb)/(yUm-yPb),0,1),1.6)))*k;
+  const laW=y=>(y>=yUm?lp(0.75,0.35,ss(yUm,yXp,y)):lp(0.12,0.75,Math.pow(cl((y-yPb)/(yUm-yPb),0,1),4)))*k;
   const rW=y=>{const t=cl((y-yPb)/hR,0,1.2); return (2.6+5.2*ss(0,0.62,t)+0.6*ss(0.62,1.1,t))*k;};
   const xR=y=>laW(y)+rW(y);
   const topR=u=>yXp+1.3*k+4.4*k*Math.pow(u,1.25);
-  const gI=0.42*k, yIs=[yUm+0.2*k, lp(yUm,yXp,0.5)+0.4*k, yXp-1.2*k];
+  const gI=0.42*k, yIs=[yUm+0.2*k, lp(yUm,yXp,0.5)+0.2*k, yXp-0.3*k];
   const lineI=(n,u)=>yIs[n]+0.35*k*Math.sin(u*PI*1.4+n*1.7)-0.4*k*u*(n===2?-1:1);
   const TRp=[1.9,2.1,2.1,1.6], RB=-3.0;                    /* 칸별 두께(cm) · 뒷면 오프셋 */
   const rT=(n,u,v)=>TRp[n]*dome(u,v,0.55,n===0?0.35:0.5,n===0?0.16:0.12)*(n===0?lp(0.55,1,ss(0,0.35,v)):1);
@@ -1069,7 +1069,7 @@ function buildMuscular(sex){
     const b=RB+rT(0,cl((x-laW(y))/rW(y),0,1),cl((y-yPb)/(yIs[0]-gI-yPb),0,1))*0.92; return [y,angX(y,x),b,b+0.55*dome(u,v,0.5,0.5,0.25)]; }),mM);
   /* 배바깥빗근 — 5~12번째 갈비뼈(톱니 모양)에서 엉덩뼈능선·널힘줄로, 섬유는 위가쪽→아래안쪽 */
   const yAS=py+3.4*k, xAS=(isM?11.2:12.0)*k, yCr=py+6.4*k, yR12=B.ribTop-32.5*k;
-  const xM=y=>{ if(y<=yAS) return xAS; if(y<=yUm) return lp(xAS,xR(yUm)+3.0*k,ss(yAS,yUm,y)); return lp(xR(yUm)+3.0*k,xR(y)+1.0*k,ss(yUm,yXp+3,y)); };
+  const xM=y=>{ if(y<=yAS) return xAS; const a=xAS*(yUm-y)/(yUm-yAS), b=xR(y)+0.8*k; return 0.5*(a+b+Math.sqrt((a-b)*(a-b)+k*k)); };   /* 위앞엉덩뼈가시-배꼽 선 · 반달선 세로선 */
   const aP=-0.05*PI;
   const oTop=u=>{ const base=lp(yXp+4.6*k,yR12+1.2*k,Math.pow(u,0.85)), d=0.5-0.5*Math.cos(2*PI*8*u+PI); return base-1.6*k*Math.pow(1-d,1.6)*(1-0.4*u); };
   const oBot=u=>yAS+(yCr-yAS)*ss(0,0.45,u)-0.8*k*ss(0.6,1,u);
@@ -2029,12 +2029,12 @@ function buildRealAbdomen(root,opt){
 
   /* 4) 배곧은근 — 두덩뼈능선에서 칼돌기·5~7번째 갈비연골까지, 위로 갈수록 넓어진다 */
   const hTot=yX-yPub;
-  const la=y=>y>=yU?lerp(0.0085,0.0065,sstep(yU,yX,y)):lerp(0.0016,0.0085,Math.pow(clamp((y-yPub)/(yU-yPub),0,1),1.6));   /* 백색선 반폭 */
+  const la=y=>y>=yU?lerp(0.0075,0.0035,sstep(yU,yX,y)):lerp(0.0012,0.0075,Math.pow(clamp((y-yPub)/(yU-yPub),0,1),4));   /* 백색선 반폭: 칼돌기 약 7mm·배꼽 위 13~15mm·배꼽 아래 8mm 이하로 급히 좁아짐 (Beer 2009 초음파 평균) */
   const wid=y=>{ const t=clamp((y-yPub)/hTot,0,1.2); return 0.026+0.052*sstep(0,0.62,t)+0.006*sstep(0.62,1.1,t); };         /* 한쪽 근육 너비 */
   const sR=y=>la(y)+wid(y);                               /* 반달선(배곧은근 가쪽 모서리) */
   const topR=u=>yX+0.013+0.044*Math.pow(u,1.25);          /* 위끝: 안쪽은 칼돌기, 가쪽은 5번째 갈비연골 */
   const gI=0.0042;
-  const yI=[yU+0.002, lerp(yU,yX,0.5)+0.004, yX-0.012];   /* 나눔힘줄: 배꼽 높이·중간·칼돌기 아래 */
+  const yI=[yU+0.002, lerp(yU,yX,0.5)+0.002, yX-0.003];   /* 나눔힘줄: 배꼽 높이·칼돌기 끝·그 중간 */
   const lineI=(k,u)=>yI[k]+0.0035*Math.sin(u*Math.PI*1.4+k*1.7)-0.004*u*(k===2?-1:1);
   const TR=[0.0105,0.0118,0.0118,0.0090], R0=0.0022;      /* 칸별 두께 (아래 칸 → 위 칸) */
   const rectSeg=k=>{
@@ -2061,9 +2061,9 @@ function buildRealAbdomen(root,opt){
   for(let it=0;it<3;it++) for(let i=1;i<NA-1;i++) crest[i]=(crest[i-1]+2*crest[i]+crest[i+1])/4;
   const crestAt=th=>{ const t=clamp(th/DT,0,NA-1.0001), i=Math.floor(t); return lerp(crest[i],crest[i+1],t-i); };
   const thP=1.85;                                          /* 뒤 모서리(넓은등근 앞모서리 쪽) */
-  const sM=y=>{ if(y<=yA) return sAS;                       /* 근육 부분의 앞 모서리 */
-    if(y<=yU) return lerp(sAS,sR(yU)+0.032,sstep(yA,yU,y));
-    return lerp(sR(yU)+0.032,sR(y)+0.010,sstep(yU,yX+0.03,y)); };
+  /* 근육 부분의 앞 모서리: 위앞엉덩뼈가시-배꼽 선과, 9번째 갈비연골 끝(반달선)에서 내린 세로선 중 더 가쪽 (교과서 경계) */
+  const smax=(a,b)=>0.5*(a+b+Math.sqrt((a-b)*(a-b)+0.0001));
+  const sM=y=>{ if(y<=yA) return sAS; return smax(sAS*(yU-y)/(yU-yA),sR(y)+0.008); };
   const yMidO=lerp(yA,yX,0.5);
   const oblTop=u=>{ const base=lerp(yX+0.048,yR12+0.012,Math.pow(u,0.85));
     const d=0.5-0.5*Math.cos(2*Math.PI*8*u+Math.PI);          /* 8개 톱니(5~12번째 갈비뼈) */
